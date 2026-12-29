@@ -179,7 +179,12 @@ const Lineage = (() => {
   function signature(px,section){
     const {bar,cards}=section, first=cards[0],w=first.x1-first.x0;
     const icon=section.detail?section.face:null;
+    const owner=section.indented&&section.owner;
     return {
+      // 伝授元の名前が画面外にある場合、同じ親の詳細画面か確認する。
+      owner:owner?sample(px,owner.x0,owner.y0,px.width*.285,owner.y1-owner.y0,30,5,"name"):null,
+      firstRow:owner&&typeof TitleMatch!=="undefined"?cards.filter(c=>c.row===0)
+        .map(c=>TitleMatch.read(px.data,px.width,c)):[],
       // 低解像度やJPEGでは帯の座標が1pxぶれるだけで細い文字がずれる。
       name:bar?[0,-1,1].flatMap(y=>[0,-1,1].map(x=>
         sample(px,bar.x0+x,bar.y0+y,w*2.1,bar.y1-bar.y0,72,7,"name"))):[],
@@ -201,9 +206,17 @@ const Lineage = (() => {
     if(!a.sig||!b.sig||a.indented!==b.indented)return false;
     // イラストが同じでも、伝授元の番号が違えば必ず別枠に残す。
     if(a.detail&&b.detail&&a.role!=null&&b.role!=null&&a.role!==b.role)return false;
-    // 名前が切れたときは、同じ2枚の中に別の一致する個体が見つかり、
-    // その個体との位置関係・カードの種類・星がそろう場合だけ補完する。
-    const partial=aligned&&(a.partialName||b.partialName);
+    // 詳細の伝授元は、親の名前・伝授元の番号と重なるカードが揃えば
+    // 名前帯だけの画像と全カードが写った画像を結び付けられる。
+    const incomplete=a.partialName||b.partialName;
+    const joinHeader=incomplete&&a.detail&&b.detail;
+    if(joinHeader){
+      if(!a.sig.owner||!b.sig.owner||!a.role||a.role!==b.role||
+         difference(a.sig.owner,b.sig.owner)>.35)return false;
+      const left=a.sig.firstRow,right=b.sig.firstRow;
+      if(left.length!==3||right.length!==3||!left.every((v,i)=>TitleMatch.sameText(v,right[i])))return false;
+    }
+    const partial=joinHeader||(aligned&&incomplete);
     if(!partial&&(!a.bar||!b.bar))return false;
     const face=partial ? Infinity : Math.min(...a.sig.face.map(t=>difference(t,b.sig.face[0],false)),
                         ...b.sig.face.map(t=>difference(t,a.sig.face[0],false)));
@@ -224,7 +237,7 @@ const Lineage = (() => {
     }
     if(!n||stars<Math.ceil(n*.85))return false;
     if(partial)return n>=3&&types>=Math.ceil(n*.85)&&
-      (hits>=Math.ceil(n*.6)||(stars===n&&types===n&&hits>0));
+      (joinHeader&&n===3||hits>=Math.ceil(n*.6)||(aligned&&stars===n&&types===n&&hits>0));
     if(n>=3&&hits===n&&name<.25)return true;
     // 同じ2枚の別個体も同じ幅だけスクロールしたときは、低解像度で
     // 名前が潰れても顔・秘伝・星の全一致を手がかりにできる。
@@ -318,6 +331,12 @@ const Lineage = (() => {
             (best.partialName&&!section.partialName ||
              best.partialName===section.partialName&&best.clipped&&!section.clipped)))group.best=section;
       }
+    }
+    for(const group of groups){
+      const {best,parts}=group;
+      if(!best.detail||!best.partialName)continue;
+      const header=parts.find(s=>s.bar&&!s.partialName&&s.role===best.role);
+      if(header)group.header=header;
     }
     if(groups.every(g=>g.best.detail&&g.best.role!=null))groups.sort((a,b)=>a.best.role-b.best.role);
     return groups;

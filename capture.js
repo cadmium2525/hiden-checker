@@ -134,6 +134,32 @@ const Capture=(()=>{
     return bitmapURL(photo,area(cv,{...c,x1:row[row.length-1].x1},660));
   }
 
+  // 名前帯が画面外にある伝授元は、別の画像の名前・顔と、最も多く写った
+  // 1枚のカード欄を組み合わせる。拡大・OCR・保存画像で同じ範囲を使う。
+  async function joinHeading(best,header){
+    const [label,body]=await Promise.all([decode(header.capture),decode(best.capture)]);
+    const crop=best.det.cards[0].y0,sourceHeight=header.det.cards[0].y0;
+    const scale=body.width/label.width;
+    const height=Math.round(sourceHeight*scale);
+    const cv=document.createElement("canvas");
+    cv.width=body.width;cv.height=height+body.height-crop;
+    const ctx=cv.getContext("2d");
+    ctx.drawImage(label,0,0,label.width,sourceHeight,0,0,cv.width,height);
+    ctx.drawImage(body,0,crop,body.width,body.height-crop,0,height,cv.width,body.height-crop);
+    const targetBar={};
+    for(const [k,v] of Object.entries(header.det.targetBar))targetBar[k]=Math.round(v*scale);
+    const cards=best.det.cards.map(c=>offset(c,{x0:0,y0:crop-height}));
+    return {capture:await bitmapURL(best.photo,cv),avatar:header.avatar,portrait:header.portrait,
+      det:{...best.det,cards,targetBar}};
+  }
+  function selected({best,header}){
+    if(!header)return best;
+    // 選び直しても同じURLを使い、結果画面の手直しを引き継ぐ。
+    if(!best.joined)best.joined=new WeakMap();
+    if(!best.joined.has(header))best.joined.set(header,joinHeading(best,header));
+    return best.joined.get(header);
+  }
+
   function regroup(){
     const frames=photos.map(p=>p.sections);
     groups=split?frames.flat().map(best=>({best,parts:[best]})):Lineage.merge(frames);
@@ -217,13 +243,15 @@ const Capture=(()=>{
     return `<select data-role="${i}" aria-label="候補${i+1}の役割" ${groups[i].best.cards.length?"":"disabled"}>${options}</select>`;
   }
   function candidate(g,i,single){
-    const s=g.best;
-    const species=Portraits.identify(s.portrait);
-    const label=individual?slotLabel(pickingSlot):`${photos.indexOf(s.photo)+1}枚目`;
+    const s=g.best,identity=g.header||s;
+    const species=Portraits.identify(identity.portrait);
+    const sources=g.header?[identity.photo,s.photo]:[s.photo];
+    const label=individual?slotLabel(pickingSlot):sources.map(ph=>photos.indexOf(ph)+1).sort().join("・")+"枚目";
     const count=s.cards.length;
-    const note=s.clipped?(s.cards.some(c=>c.starCut)?"星の一部が見切れ":"下に続く可能性あり"):!count?"検出できません":g.parts.length>1?"重複を統合":"";
+    const note=s.clipped?(s.cards.some(c=>c.starCut)?"星の一部が見切れ":"下に続く可能性あり"):
+      !count?"検出できません":g.header?"名前と秘伝を結合":!s.bar&&s.detail?"名前は画面外":g.parts.length>1?"重複を統合":"";
     const content=`<span class="candidate-info">
-      <img src="${s.heading}" alt="${label}の候補${i+1}" class="${s.bar?"name-band":"card-strip"}">
+      <img src="${identity.heading}" alt="${label}の候補${i+1}" class="${identity.bar?"name-band":"card-strip"}">
       <span class="candidate-meta">${label}・秘伝${count}件 ${species?"<b>"+esc(species)+"</b>":""}
         ${note?`<b class="${s.clipped||!count?"warning":""}">${note}</b>`:""}</span>
     </span>`;
@@ -240,12 +268,10 @@ const Capture=(()=>{
       ${photos.length<maxPhotos?'<button data-pick="0" class="more">＋ 画像を追加</button>':""}
     </div>`;
   }
-  function review(){
+  function reviewState(){
     const single=mode==="single"||individual;
     const assigned=roles.filter(i=>i>=0).length;
-    const merged=groups.reduce((sum,g)=>sum+g.parts.length-1,0);
     const clipped=groups.some((g,i)=>(single||roles[i]>=0)&&g.best.clipped);
-    const title=single?"個体を選択":"3体を確認";
     const missing=3-assigned;
     const readable=groups.filter(g=>g.best.cards.length).length;
     const needPhoto=readable<3;
@@ -257,6 +283,13 @@ const Capture=(()=>{
       missing&&needPhoto?(photos.length<maxPhotos?"名前と秘伝が写った続きの画像を追加してください。":"不要な画像を外して、別の画像を追加してください。"):
       readable>3?"右の欄で親・祖父母1・祖父母2を選んでください。重複や不要な候補は「対象外」にします。":
       "名前をタップして秘伝を拡大。右の欄で役割を入れ替えられます。";
+    const action=missing?assigned+" / 3体を選択中":"この3体を診断";
+    return {single,readable,prompt,description,clipped,missing,action};
+  }
+  function review(){
+    const {single,readable,prompt,description,clipped,missing,action}=reviewState();
+    const title=single?"個体を選択":"3体を確認";
+    const merged=groups.reduce((sum,g)=>sum+g.parts.length-1,0);
     const options=individual?'<button class="manual" data-capture="cancel">画像選択に戻る</button>':
       `${sourceList()}
        <div class="review-controls">
@@ -269,15 +302,15 @@ const Capture=(()=>{
         <p class="hint">${description}</p>
         ${merged?`<p class="merge-note">✓ ${photos.length}枚の画像から重なりを除き、${readable}体に整理しました</p>`:""}
         <div class="candidates">${groups.map((g,i)=>candidate(g,i,single)).join("")}</div>
-        ${clipped?`<p class="capture-error">下段に見切れがあります。${individual||photos.length>=maxPhotos?"結果画面で秘伝名と星を確認してください。":"続きの画像を追加するか、結果画面で秘伝名と星を確認してください。"}</p>`:""}
-        ${single?"":`<button class="cta" data-capture="confirm" ${missing?"disabled":""}>${missing?assigned+" / 3体を選択中":"この3体を診断"}</button>`}
+        <p class="capture-error" ${clipped?"":"hidden"}>下段に見切れがあります。${individual||photos.length>=maxPhotos?"結果画面で秘伝名と星を確認してください。":"続きの画像を追加するか、結果画面で秘伝名と星を確認してください。"}</p>
+        ${single?"":`<button class="cta" data-capture="confirm" ${missing?"disabled":""}>${action}</button>`}
         ${options}
         <div class="pick-foot">${manual()}${ocrStatus()}</div>
       </div>
     </section>`);
   }
   async function assign(index,group){
-    const s=group.best;
+    const s=await selected(group);
     const img=await decode(s.capture);
     const slot=slots[index];
     clearSlot(slot);
@@ -336,7 +369,8 @@ const Capture=(()=>{
   }
   async function act(action,i){
     if(action==="zoom"){
-      showCapture(groups[i].best.capture,"秘伝を確認");
+      const group=groups[i],s=await selected(group);
+      if(screen==="pick"&&group===groups[i])showCapture(s.capture,"秘伝を確認");
     }else if(action==="one")return chooseOne(i);
     else if(action==="confirm"){
       if(![0,1,2].every(role=>roles.includes(role)))return;
@@ -356,13 +390,25 @@ const Capture=(()=>{
     }
   }
   function setRole(i,value){
+    if(roles[i]===value)return;
     const other=roles.indexOf(value);
     if(value>=0&&other!==-1)roles[other]=roles[i];
     roles[i]=value;
-    const top=window.scrollY;
-    review();
-    app.querySelector(`[data-role="${i}"]`).focus({preventScroll:true});
-    window.scrollTo(0,top);
+    // iOSの選択メニューを閉じる途中でselectを作り直してfocusすると再び開く。
+    // 元の欄、キーボードフォーカス、スクロール位置はそのままにする。
+    const panel=app.querySelector(".review .pick-body");
+    for(const field of panel.querySelectorAll("[data-role]")){
+      const role=roles[+field.dataset.role];
+      if(+field.value!==role)field.value=String(role);
+      field.closest(".candidate").classList.toggle("unused",role<0);
+    }
+    const {prompt,description,clipped,missing,action}=reviewState();
+    panel.querySelector("h2").textContent=prompt;
+    panel.querySelector(".hint").textContent=description;
+    panel.querySelector(".capture-error").hidden=!clipped;
+    const button=panel.querySelector('[data-capture="confirm"]');
+    button.disabled=!!missing;
+    button.textContent=action;
   }
   return {reset,pick,add,act,setRole,canReview,references};
 })();

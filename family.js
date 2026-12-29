@@ -34,14 +34,17 @@ const Family=(()=>{
     return reason+"（−"+penalty+"点）　"+fmt(res.beforePenalty)+"点 → "+fmt(res.total)+"点"+
       (penalty>res.beforePenalty?"（下限0点）":"");
   }
+  function matchNote(pair){
+    return !pair?"比較元":pair.choice==="auto"?pair.auto.note:
+      pair.same?"同じと指定":"別と指定";
+  }
+  function penaltyLabel(value){return value?"−"+value+"点":"減点なし";}
   function panel(res){
     if(!res.family||missingSlots(res).length)return "";
     const {pairs,penalty,species}=res.family;
     const withArt=slots.some(s=>s.avatar);
     const rows=slots.map((s,i)=>{
       const pair=pairs[i-1];
-      const note=!pair?"比較元":pair.choice==="auto"?pair.auto.note:
-        pair.same?"同じと指定":"別と指定";
       const label=species[i]||"種族を選択";
       const source=chosen.has(key(i))?"手動指定":species[i]?"自動判定":"未判定";
       const selection=!pair?"":`<select data-same="${i}" aria-label="${slotLabel(i)}は親と同じモンスターですか">
@@ -57,13 +60,13 @@ const Family=(()=>{
           <span>${esc(label)}</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
         </button>
-        <span class="match-note">${note}</span>
+        <span class="match-note">${matchNote(pair)}</span>
         ${selection}
       </div>`;
     }).join("");
     return `<section class="kinship game-panel" id="kinship">
       <div class="kin-title"><h2>親との一致</h2>
-        <span class="${penalty?"deduct":""}">${penalty?"−"+penalty+"点":"減点なし"}</span></div>
+        <span class="${penalty?"deduct":""}">${penaltyLabel(penalty)}</span></div>
       <div class="family-row">${rows}</div>
       <p>${withArt?"イラストから種族を判定します。":"個体名は判定に使いません。"}種族はタップして変更できます。祖父母ごとに「同じ」「別」も指定できます。</p>
       <p>親と同じ種族が1体なら−10点、2体なら−25点。祖父母同士だけの一致は減点しません。</p>
@@ -74,8 +77,15 @@ const Family=(()=>{
   function select(i,value){
     if(value==="auto")overrides.delete(pairKey(i));
     else overrides.set(pairKey(i),value);
-    updateDynamic();
-    app.querySelector('[data-same="'+i+'"]')?.focus({preventScroll:true});
+    // 役割と同じく、変更したselectをDOMに残す。
+    const {pairs,penalty}=updateDynamic({keepKinship:true}).family;
+    const panel=app.querySelector("#kinship");
+    const badge=panel.querySelector(".kin-title span");
+    badge.classList.toggle("deduct",penalty>0);
+    badge.textContent=penaltyLabel(penalty);
+    const row=panel.querySelector('[data-same="'+i+'"]').closest(".relative");
+    row.classList.toggle("match",pairs[i-1].same);
+    row.querySelector(".match-note").textContent=matchNote(pairs[i-1]);
   }
 
   // 立ち絵など自動で読めない個体だけ選び直せる。指定は今回の画像に限る。

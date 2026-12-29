@@ -97,16 +97,23 @@ const Species=(()=>{
     return refs;
   }
   const names=typeof SPECIES_CATALOG==="undefined"?[]:Object.keys(SPECIES_CATALOG);
+  // 正面の立ち絵と斜め向きの図鑑アイコンが大きく異なる場合の追加見本。
+  // 立ち絵は同じ構図だけで比較し、縮小探索や祖父母のアイコンには流用しない。
+  const poses=new Map();
+  if(typeof STANDING_CATALOG!=="undefined"){
+    for(const [name,data] of Object.entries(STANDING_CATALOG))poses.set(name,unpack(data));
+  }
   let groups;
   function score(px,rect,standing=false){
     if(!groups)groups=names.map(name=>unpack(SPECIES_CATALOG[name]));
     const sample=sampler(px,rect);
     const matches=groups.map((refs,i)=>({name:names[i],score:0,refs}));
-    function compare(cx,cy,scale,targets=matches){
+    function compare(cx,cy,scale,targets=matches,full=false){
       const q=describe(sample(cx,cy,scale));
       if(!q)return;
       for(const m of targets){
-        for(const ref of m.refs){
+        const refs=full&&poses.has(m.name)?m.refs.concat(poses.get(m.name)):m.refs;
+        for(const ref of refs){
           const r=q[dims]-ref[dims],b=q[dims+1]-ref[dims+1],slope=q[dims+2]-ref[dims+2];
           const color=Math.sqrt(r*r+b*b+.6*slope*slope);
           if(color>.46)continue;
@@ -121,7 +128,7 @@ const Species=(()=>{
     }
     const rank=()=>matches.sort((a,b)=>b.score-a.score);
     // 枠の中心と倍率が近いときは、広範囲な探索を省く。
-    compare(.5,.5,1);
+    compare(.5,.5,1,matches,standing);
     rank();
     if(matches[0].score>.95&&matches[0].score-matches[1].score>.12)return matches;
     for(const scale of [1,.91,1.09,.82,1.18,1.24]){

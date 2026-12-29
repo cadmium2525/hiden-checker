@@ -141,15 +141,15 @@ a{color:var(--teal)}
 </style>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="screens.css?v=5">
-<script src="species-data.js"></script>
-<script src="species.js"></script>
+<script src="species-data.js?v=2"></script>
+<script src="species.js?v=2"></script>
 <script src="portraits.js?v=2"></script>
-<script src="family.js?v=2"></script>
-<script src="detail.js"></script>
-<script src="lineage.js?v=2"></script>
-<script src="capture.js?v=2"></script>
-<script src="title-data.js"></script>
-<script src="title-match.js"></script>
+<script src="family.js?v=3"></script>
+<script src="detail.js?v=2"></script>
+<script src="lineage.js?v=3"></script>
+<script src="capture.js?v=3"></script>
+<script src="title-data.js?v=2"></script>
+<script src="title-match.js?v=2"></script>
 <script src="card-shapes.js"></script>
 </head>
 <body>
@@ -170,6 +170,7 @@ a{color:var(--teal)}
   <h3>2　診断モードと画像を選択</h3>
   <p><b>単体採点</b>　複数の名前が見つかった場合は、顔と名前を確認し、採点したい1体を選んでください。1体だけなら自動で読み取ります。</p>
   <p><b>親・祖父母採点</b>　スクショを1〜3枚まとめて選べます。「モンスター詳細」の伝授タブでは上部のモンスターが親、伝授元の1体目と2体目が祖父母です。下の欄をスクロールして、各個体の先頭から最後の星までを撮影してください。「秘伝一覧」の画像も使えます。</p>
+  <p>伝授元の名前が上に隠れる場合は、前の画像に名前と最初の1段を入れ、次の画像にも同じ1段を残してください。「名前と秘伝を結合」と表示されたら、名前をタップするとつないだ画像を確認できます。</p>
   <p>同じ個体が重なる場合は、より多くのカードが写った方を使います。顔や秘伝が似ている場合は「重複を分けて確認」で見直せます。3体の役割を確認して「この3体を診断」を押してください。個体別の画像は「1体ずつ別の画像で選ぶ」でも選べます。</p>
   <h3>3　読み取り結果を確認</h3>
   <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。「保存画像に読み取り元の画像を含める」をオフにすると、スクショの代わりに秘伝一覧を載せます。</p>
@@ -256,6 +257,7 @@ add("傷だらけのプライド","scenario","top",["傷だらけのプライド
 ["育成論","六天将","天星翼","護り手"].forEach(function(n){add(n,"ex","",[n+"秘伝"]);});
 ["グジラキング","フェニックス","マグマハート","スナイプ","ムネンド","カムイ","サンドゴーレム","スピナー","シロゾー","プラント","ディノ","ニャー","ハム","ワーム","ゲル","シロモッチー"].forEach(function(n){add(n,"noramon");});
 add("ラブカ","noramon","",["ラプカ"]);
+add("ベルフェゴール","noramon");
 ["ヒノトリ","キジン","イブリース","ムー","イルミネ","ハクタク"].forEach(function(n){add(n,"boss","",[n+"・妖"]);});
 ["獣族","魔族","幻霊","創造","無機","怪物"].forEach(function(n){add(n,"monrui");});
 ["ライフ","ちから","かしこさ","命中","回避","丈夫さ"].forEach(function(n){add(n,"status");});
@@ -1017,7 +1019,7 @@ function animateScore(total){
   requestAnimationFrame(frame);
 }
 /* 修正のたびに点数・評価・共通数だけ差し替える（入力欄や折りたたみを壊さない） */
-function updateDynamic(){
+function updateDynamic({keepKinship=false}={}){
   if(screen!=="result")return;
   scoreAnimToken++;
   const res=computeResult();
@@ -1028,7 +1030,7 @@ function updateDynamic(){
   const ev=document.getElementById("eval-grid");
   if(ev)ev.outerHTML=evalHTML(res);
   const kin=document.getElementById("kinship");
-  if(kin)kin.outerHTML=Family.panel(res);
+  if(kin&&!keepKinship)kin.outerHTML=Family.panel(res);
   const cz=document.getElementById("common-zone");
   if(cz)cz.outerHTML=commonNamesHTML(res);
   res.idx.forEach(function(i,k){
@@ -1040,6 +1042,7 @@ function updateDynamic(){
       if(p){const v=sc.detail[s.id]||0;p.textContent=(v>0?"+"+fmtPts(v):"0")+"点";}
     });
   });
+  return res;
 }
 
 /* ============ 排他ルールつき追加・修正 ============ */

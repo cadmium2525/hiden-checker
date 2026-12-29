@@ -26,6 +26,14 @@ def picture(page, name, options):
     return {"name": name, "mimeType": "image/jpeg", "buffer": base64.b64decode(src.split(",")[1])}
 
 
+def select_once(page, selector, value):
+    # Replacing a select and focusing the replacement reopens the native iOS picker.
+    field = page.locator(selector).element_handle()
+    page.select_option(selector, value)
+    assert field.evaluate("(el, value)=>el.isConnected && el.value===value", value), selector
+    field.dispose()
+
+
 def test_common(page):
     errors = page.evaluate("""()=>{
       const failures=[];
@@ -192,16 +200,21 @@ def test_ui(page):
     assert page.locator(".candidate").count() == 5
     assert page.is_disabled('[data-capture="confirm"]')
     for index, role in [(2, "0"), (0, "1"), (1, "2")]:
-        page.select_option(f'[data-role="{index}"]', role)
+        select_once(page, f'[data-role="{index}"]', role)
     assert page.is_enabled('[data-capture="confirm"]')
+    assert page.locator(".candidate.unused").count() == 2
+    select_once(page, '[data-role="1"]', "-1")
+    assert page.is_disabled('[data-capture="confirm"]')
+    assert "2 / 3" in page.inner_text('[data-capture="confirm"]')
+    assert page.locator(".candidate.unused").count() == 3
     tap('[data-capture="split"]')
     review_counts([8, 11, 13])
     tap('[data-capture="zoom"]')
     assert page.is_visible("#guide img")
     tap("#guide button")
-    page.select_option('[data-role="1"]', "0")
+    select_once(page, '[data-role="1"]', "0")
     assert page.input_value('[data-role="0"]') == "1"
-    page.select_option('[data-role="0"]', "0")
+    select_once(page, '[data-role="0"]', "0")
     assert page.input_value('[data-role="1"]') == "1"
     tap('[data-capture="confirm"]')
     family = read()
@@ -250,7 +263,7 @@ def test_ui(page):
     tap('[data-mode="single"]')
     select(first)
     review_counts([8, 11, 6])
-    assert page.locator(".capture-error").count()
+    assert page.is_visible(".capture-error")
     assert page.locator("#score-hero").count() == 0
     tap('[data-capture="one"][data-index="1"]')
     single = read()
@@ -350,6 +363,49 @@ def test_detail_layout(page, sweep):
     print(f"Detail tab: {len(scales)*len(qualities)} combinations, six upload orders, portraits OK")
 
 
+def test_hidden_header(page, sweep):
+    # Only the first row and label of grandparent 1 are in the first image.
+    # All of its cards, but no name, are above the second label in the next image.
+    errors = page.evaluate("""async sweep=>{
+      const errors=[];
+      const orders=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+      async function shot(scroll,scale,options={}){
+        const img=new Image();
+        img.src=testShot({detail:true,faces:[0,0,0],scroll,scale,...options});
+        await img.decode();
+        return Lineage.find(imagePixels(img));
+      }
+      for(const scale of (sweep?[.68,.8,1,1.25,1.5,2,2.4]:[1])){
+        const first=await shot(0,scale),last=await shot(616,scale);
+        for(const scroll of (sweep?[388,392,398]:[392])){
+          const middle=await shot(scroll,scale);
+          if(middle.length!==2||middle[0].bar||middle[0].face||middle[0].role!==1||middle[1].role!==2){
+            errors.push(["roles",scale,scroll,middle.map(s=>[s.role,!!s.bar,s.cards.length])]);
+            continue;
+          }
+          for(const order of orders){
+            const groups=Lineage.merge(order.map(i=>[first,middle,last][i]));
+            const result=groups.map(g=>[g.best.role,g.best.cards.length,!!g.header]);
+            if(groups.length!==3||groups[1].header!==first[1]||groups[1].best!==middle[0]||
+               groups.map(g=>g.best.cards.length).join()!=="11,11,14"||
+               groups.map(g=>g.best.role).join()!=="0,1,2"){
+              errors.push(["merge",scale,scroll,order,result]);
+            }
+          }
+        }
+      }
+      const first=await shot(0,1);
+      for(const options of [{names:["アカネ","カイ","レオン"]},
+         {items:items=>{items[1].cards.splice(0,3,...items[2].cards.slice(0,3));return items;}}]){
+        const other=await shot(392,1,options);
+        if(Lineage.merge([first,other]).some(g=>g.header))errors.push(["unrelated frames"]);
+      }
+      return errors;
+    }""", sweep)
+    assert not errors, errors[:8]
+    print("Hidden name, overlapping first row, identical portraits, all orders and unrelated frames OK")
+
+
 def test_family(page):
     images = [picture(page, f"detail-{offset}.jpg",
                       "{detail:true,scroll:" + str(offset) + "}") for offset in (0, 324, 616)]
@@ -368,7 +424,7 @@ def test_family(page):
         return scores, common
 
     def choose(index, value):
-        page.select_option(f'[data-same="{index}"]', value)
+        select_once(page, f'[data-same="{index}"]', value)
 
     page.tap('[data-mode="family"]')
     page.tap("[data-manage-art]")
@@ -445,11 +501,20 @@ def test_family(page):
     page.wait_for_selector("#export-img")
     page.tap("#export-close")
     # Reload tests persistent grouping without relying on the monsters' names.
+    hidden = picture(page, "cropped.jpg", "{detail:true,scroll:392}")
     page.reload()
     page.tap('[data-mode="family"]')
-    page.set_input_files('[data-file="0"]', images)
+    page.set_input_files('[data-file="0"]', [images[2], hidden, images[0]])
+    page.wait_for_selector(".candidate")
+    assert page.locator(".candidate").count() == 3
+    assert "名前と秘伝を結合" in page.locator(".candidate-meta").nth(1).inner_text()
+    page.tap('[data-capture="zoom"][data-index="1"]')
+    page.wait_for_selector("#guide img")
+    page.tap("#guide form button")
     page.tap('[data-capture="confirm"]')
     page.wait_for_selector("#kinship", timeout=180000)
+    assert page.evaluate("slots[1].name") == family[1][0]
+    assert page.evaluate("slots[1].secrets.map(c=>[c.name,c.yellow,c.pink])") == family[1][1]
     assert check(25) == baseline
     choose(1, "different")
     assert check(10) == baseline
@@ -543,6 +608,7 @@ def main():
                 test_nobles(page)
             page.tap('[data-nav="home"]')
         test_detail_layout(page, args.sweep)
+        test_hidden_header(page, args.sweep)
         test_family(page)
         assert not errors, errors
         browser.close()

@@ -17,7 +17,11 @@ const Detail=(()=>{
     const orange=(r,g,b)=>r>193&&r-g>26&&g>82&&g-b>42&&b<113;
     let start=-1;
     for(let y=0;y<=px.height;y++){
-      if(y<px.height&&stripe(px,y,.013,.343,brown)>.55){
+      const coverage=y<px.height?stripe(px,y,.013,.343,brown):0;
+      // 名前の白文字で、圧縮後に茶色の帯が途中で分断されることがある。
+      // 上下の縁は従来の条件で検出し、文字が重なる内側だけ余裕を持たせる。
+      const inside=start>=0&&y-start>w*.008&&y-start<w*.044;
+      if(coverage>(inside ? .23 : .55)){
         if(start<0)start=y;
         continue;
       }
@@ -62,6 +66,17 @@ const Detail=(()=>{
       if(stripe(px,t,.355,.607,green)>.35||stripe(px,t,.65,.892,red)>.4)return y;
     }
     return -1;
+  }
+  // 名前帯が上に隠れ、次の個体も写らないときだけスクロール位置で補う。
+  // 上端に濃いレールが続くなら、固定表示された親の名前を付けない。
+  function scrolledRole(px,top,end){
+    const w=px.width,dark=(r,g,b)=>r<170&&g<160&&b<140;
+    let before=0,after=0;
+    for(let j=Math.round(w*.012);j<w*.08;j++){
+      if(stripe(px,top+j,.958,.974,dark)>.28)before++;
+      if(stripe(px,end-j,.958,.974,dark)>.28)after++;
+    }
+    return before<w*.045?0:after<w*.018?2:1;
   }
   function nameBand(px,bar,parent){
     const w=px.width,x0=Math.round(w*(parent ? .055 : .219));
@@ -143,7 +158,8 @@ const Detail=(()=>{
     const sections=[];
     const parentBar=nameBand(px,fixed,true);
     const photo=portrait(px,fixed);
-    function take(bar,top,bottom,role,parent){
+    function take(bar,top,bottom,role){
+      const parent=role===0;
       // タブ内は3体とも同じ幅のグリッド。一覧画面よりも横幅・行間が大きい。
       const measured=helpers.getColumns(px,top-round(.024));
       const reliable=measured&&Math.abs(measured.left/w-.05)<.011&&Math.abs(measured.pitch/w-.29)<.005;
@@ -152,21 +168,29 @@ const Detail=(()=>{
       const width=pitch/1.043;
       const {cards,clipped}=readRows(px,top,bottom,{left,width,pitch},helpers);
       if(!cards.length)return;
-      const name=parent?parentBar:nameBand(px,bar,false);
-      const face=parent?photo:{x0:round(.041),x1:round(.116),y0:Math.max(fixed.top,bar.y0-round(.025)),
+      const name=parent?parentBar:bar?nameBand(px,bar,false):null;
+      const face=parent?photo:!bar?null:{x0:round(.041),x1:round(.116),y0:Math.max(fixed.top,bar.y0-round(.025)),
         y1:Math.min(end,bar.y0+round(.05))};
-      const heading={x0:parent?round(.007):round(.036),x1:name.x1,
+      const heading=!name?null:{x0:parent?round(.007):round(.036),x1:name.x1,
         y0:parent?fixed.y0:face.y0,y1:parent?fixed.y1:Math.min(top,bar.y1+round(.017))};
       const bounds={x0:round(.033),x1:round(.929),
-        y0:parent?Math.max(fixed.top,cards[0].y0-round(.012)):heading.y0,
+        y0:parent||!heading?Math.max(fixed.top,cards[0].y0-round(.012)):heading.y0,
         y1:Math.min(bottom,cards[cards.length-1].y1+round(.006))};
-      sections.push({detail:true,role,cards,clipped,heading,face,bar:name,bounds,indented:!parent,
-        partialName:!parent&&bar.y1-bar.y0<round(.036),position:cards[0].y0/w});
+      // 直後に次の名前帯が見えるなら、3列埋まっていてもこれが最終行。
+      const cut=clipped&&(bottom===end||cards.some(c=>c.starCut));
+      sections.push({detail:true,role,cards,clipped:cut,heading,face,bar:name,bounds,indented:!parent,
+        owner:parentBar,partialName:!parent&&(!bar||bar.y1-bar.y0<round(.036)),position:cards[0].y0/w});
     }
-    if(start>=0)take(fixed,start,(bars[0]?.y0??end),0,true);
+    // 「2体目」直前のステータス行は、画面外に名前がある「1体目」のもの。
+    // 固定の名前と立ち絵は親の秘伝にだけ使う。
+    const first=bars.length>1?1:bars.length?number(px,bars[0]):null;
+    if(start>=0){
+      const role=first!=null?first-1:scrolledRole(px,fixed.top,end);
+      take(null,start,bars[0]?.y0??end,role);
+    }
     bars.forEach((bar,i)=>{
-      const role=bars.length===2?i+1:start>=0?1:number(px,bar);
-      take(bar,bar.y1+round(.024),bars[i+1]?.y0??end,role,false);
+      const role=i?i+1:first;
+      take(bar,bar.y1+round(.024),bars[i+1]?.y0??end,role);
     });
     return sections;
   }

@@ -107,11 +107,17 @@ const TitleMatch=(()=>{
     if(!best)return null;
     const {entry,confidence,score,focus,cup}=best;
     const gap=confidence-(next?.confidence||0);
+    // 漢字2文字のモン類は余白と画数が似やすく、見本が1種類だけだと
+    // 次点との得点差も使えない。ほぼ同じ字形のときだけ採用する。
+    if(entry.cat==="monrui"&&score<.982)return null;
     // 最後の漢字や技の色が別でも全文では高い相関が出る。
     // 十分な差がない場合は通常のOCRに任せる。
     if(cup){
       if(focus<.959||gap<.01||score<.935)return null;
-      return {entry,certain:score>.976&&focus>.98&&gap>.026};
+      // 「煌」「琥」は字の左側が似ている。十分な解像度があるときは
+      // 共通の「六英雄杯」によって縮まる全体の差に加え、末尾だけの差も使う。
+      const clearSuffix=card.x1-card.x0>=180&&score>.98&&gap>.018&&focus-(next?.focus||0)>.03;
+      return {entry,certain:score>.976&&focus>.98&&(gap>.026||clearSuffix)};
     }
     if(entry.cat==="noble"){
       if(confidence<.915||focus<.93||gap<.021)return null;
@@ -119,7 +125,7 @@ const TitleMatch=(()=>{
     }
     if(entry.cat==="skill"||entry.cat==="aptDist"){
       if(gap<.008||confidence<.95||focus<.94)return null;
-      return {entry,certain:score>.989&&focus>.986&&gap>.02};
+      return {entry,certain:(score>.989&&focus>.986&&gap>.02)||(score>.997&&focus>.997&&gap>.014)};
     }
     if(entry.cat==="faction"||entry.cat==="solomon"){
       if(score<.977)return null;
@@ -132,5 +138,9 @@ const TitleMatch=(()=>{
     if(gap<.048||score<.914)return null;
     return {entry,certain:score>.965&&gap>.08};
   }
-  return {lookup,read};
+  // 登録されていない秘伝でも、スクロール前後で同じ文字列か比較できる。
+  function sameText(a,b){
+    return (compare(a,b)?.score||0)>=.88;
+  }
+  return {lookup,read,sameText};
 })();
