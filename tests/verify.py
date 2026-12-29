@@ -26,6 +26,37 @@ def picture(page, name, options):
     return {"name": name, "mimeType": "image/jpeg", "buffer": base64.b64decode(src.split(",")[1])}
 
 
+def test_common(page):
+    errors = page.evaluate("""()=>{
+      const failures=[];
+      const names=DICT.filter(d=>d.cat==="tournament"&&d.tier!=="four").map(d=>d.name);
+      for(let three=0;three<=6;three++)for(let two=0;two<=11;two++){
+        const lists=[[],[],[]];
+        for(let k=0;k<three+two;k++){
+          for(let i=0;i<3;i++){
+            if(k>=three&&k%3===i)continue;
+            lists[i].push(mkSecret(names[k],i+1));
+          }
+        }
+        for(const l of lists){
+          if(l.length)l.push(l[0]); // one individual cannot count twice
+          l.push(mkSecret("育成論",2),mkSecret("高貴なる獣族",1));
+          l.push(mkSecret("未認識（白秘伝・4枚目）",1,{cat:"tournament",tier:"weak"}));
+        }
+        const c=commonScore(lists);
+        const expected=Math.min(25,three*5+two*2.5);
+        if(c.points!==expected||c.list3.length!==three||c.list2.length!==two||
+           c.list3.some(n=>c.list2.includes(n)))failures.push([three,two,c]);
+      }
+      const a=mkSecret("四大大会完全制覇",1),b=mkSecret("四大大会制覇",2);
+      const c=commonScore([[a,b],[b],[a]]);
+      if(c.points!==2.5||c.list2.join()!==a.name)failures.push(c);
+      return failures;
+    }""")
+    assert not errors, errors
+    print("Common bonus: 84 combinations, cap, duplicate names, categories and exclusions OK")
+
+
 def test_layout(page, sweep):
     scales = [.66, .68, .75, .82, .92, 1, 1.01, 1.1, 1.25, 1.333, 1.414,
               1.5, 1.625, 1.77, 1.875, 2, 2.15, 2.25, 2.4] if sweep else [.68, 1, 2]
@@ -147,7 +178,8 @@ def test_ui(page):
     assert data["common"]["list3"] == ["六英雄杯・煌"], data
     assert set(data["common"]["list2"]) == {"四大大会完全制覇", "グレイテスト4", "モンスターダービー"}, data
     assert data["cards"][2][-1] == ["高貴なる獣族", 3, 2, 1], data
-    assert data["total"] == "44.2", data
+    assert data["common"]["points"] == 12.5, data
+    assert data["total"] == "45.5", data
     assert all(not card[0].startswith("未認識") for group in data["cards"] for card in group), data
     # Compare every card, including its per-character stars, with the generated source.
     expected = page.evaluate("""()=>{
@@ -232,7 +264,7 @@ def test_ui(page):
     tap('[data-nav="manual"]')
     for i in range(3):
         page.locator(f'.quick button[data-slot="{i}"]').first.tap()
-    assert page.inner_text("#score-num") == "24.9"
+    assert page.inner_text("#score-num") == "19.3"
     print("Partial header, empty image, individual slots and manual entry OK")
 
 
@@ -293,8 +325,10 @@ def test_family(page):
           return [r.beforePenalty,r.total,r.family.penalty,r.scores.map(s=>s.total),r.common];
         }""")
         assert penalty == expected and after == max(0, before - expected), (before, after, penalty)
-        assert page.inner_text("#score-num") == f"{after:.1f}"
-        assert page.inner_text("#live-num") == f"{after:.1f}"
+        # The UI rounds half up. Python's float formatting rounds exact ties to even.
+        displayed = f"{int(after * 10 + .5) / 10:.1f}"
+        assert page.inner_text("#score-num") == displayed
+        assert page.inner_text("#live-num") == displayed
         assert page.locator(".family-penalty").count() == (1 if expected else 0)
         return scores, common
 
@@ -339,6 +373,13 @@ def test_family(page):
     assert page.evaluate("slots[2].secrets.slice(-2).every(s=>s.needCheck)")
     assert page.evaluate("slots[2].secrets[11].cat==='solomon'")
     baseline = check(0)
+    assert page.evaluate("computeResult().common.points") == 20
+    for index, species, penalty in [(0, "ケンタウロス", 0), (2, "ケンタウロス", 10),
+                                    (1, "ケンタウロス", 25), (0, "アーク", 0),
+                                    (0, "", 0), (1, "", 0), (2, "", 0)]:
+        page.tap(f'[data-species="{index}"]')
+        page.tap(f'[data-kind="{species}"]')
+        assert check(penalty) == baseline
     for i in (1, 2):
         page.fill(f'[data-monster-name="{i}"]', family[0][0])
         assert check(0) == baseline
@@ -458,6 +499,7 @@ def main():
                 urlsplit(req.url).hostname not in [None, "127.0.0.1"] or req.method != "GET" else None)
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.add_script_tag(path=ROOT / "tests" / "fixture.js")
+        test_common(page)
         if not args.detail:
             test_layout(page, args.sweep)
             test_ui(page)

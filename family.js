@@ -3,12 +3,15 @@
 // 画像を差し替えたときや親を入れ替えたときに、前の判定を流用しない。
 const Family=(()=>{
   const overrides=new Map();
+  const chosen=new Map();
+  function key(i){return slots[i].imgURL||i;}
   function pairKey(i){
-    return JSON.stringify([slots[0].imgURL||0,slots[i].imgURL||i]);
+    return JSON.stringify([key(0),key(i)]);
   }
   function calculate(){
+    const species=slots.map((s,i)=>chosen.get(key(i))||Portraits.identify(s.portrait));
     const pairs=[1,2].map(i=>{
-      const auto=Portraits.judge(slots[0].portrait,slots[i].portrait);
+      const auto=Portraits.judge(slots[0].portrait,slots[i].portrait,chosen.get(key(0)),chosen.get(key(i)));
       const choice=overrides.get(pairKey(i))||"auto";
       return {index:i,choice,auto,same:choice==="auto"?auto.same:choice==="same"};
     });
@@ -16,7 +19,7 @@ const Family=(()=>{
     const penalty=[0,10,25][hits.length];
     const reason=hits.length===2?"3体とも同じモンスター":
       hits.length===1?"親と"+slotLabel(hits[0].index)+"が同じモンスター":"親との一致なし";
-    return {pairs,penalty,reason};
+    return {pairs,penalty,reason,species};
   }
   function image(i,interactive=true){
     const slot=slots[i];
@@ -33,12 +36,14 @@ const Family=(()=>{
   }
   function panel(res){
     if(!res.family||missingSlots(res).length)return "";
-    const {pairs,penalty}=res.family;
+    const {pairs,penalty,species}=res.family;
     const withArt=slots.some(s=>s.avatar);
     const rows=slots.map((s,i)=>{
       const pair=pairs[i-1];
       const note=!pair?"比較元":pair.choice==="auto"?pair.auto.note:
         pair.same?"同じと指定":"別と指定";
+      const label=species[i]||"種族を選択";
+      const source=chosen.has(key(i))?"手動指定":species[i]?"自動判定":"未判定";
       const selection=!pair?"":`<select data-same="${i}" aria-label="${slotLabel(i)}は親と同じモンスターですか">
         ${[["auto","自動"],["same","同じ"],["different","別"]].map(([key,label])=>
           '<option value="'+key+'" '+(key===pair.choice?'selected':'')+'>'+label+'</option>').join("")}
@@ -47,6 +52,11 @@ const Family=(()=>{
         <span class="member-label">${slotLabel(i)}</span>
         ${withArt?image(i)||'<span class="portrait blank">?</span>':""}
         <b>${esc(s.name||"名前なし")}</b>
+        <button type="button" class="species-button${chosen.has(key(i))?" chosen":""}" data-species="${i}"
+          aria-label="${slotLabel(i)}の種族を選択　${source} ${esc(species[i]||"")}" aria-haspopup="dialog">
+          <span>${esc(label)}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </button>
         <span class="match-note">${note}</span>
         ${selection}
       </div>`;
@@ -55,8 +65,8 @@ const Family=(()=>{
       <div class="kin-title"><h2>親との一致</h2>
         <span class="${penalty?"deduct":""}">${penalty?"−"+penalty+"点":"減点なし"}</span></div>
       <div class="family-row">${rows}</div>
-      <p>${withArt?"イラストで自動判定します。":"名前は判定に使いません。"}判定が違うときは「同じ」か「別」を選んでください。</p>
-      <p>親と1体が同じなら−10点、3体とも同じなら−25点。祖父母同士だけの一致は減点しません。</p>
+      <p>${withArt?"イラストから種族を判定します。":"個体名は判定に使いません。"}種族はタップして変更できます。祖父母ごとに「同じ」「別」も指定できます。</p>
+      <p>親と同じ種族が1体なら−10点、2体なら−25点。祖父母同士だけの一致は減点しません。</p>
       ${slots.filter(s=>s.portrait).length>=2||Portraits.groups().length?
         '<button class="open-group" data-manage-art>イラストの登録・管理 〉</button>':""}
     </section>`;
@@ -68,6 +78,35 @@ const Family=(()=>{
     app.querySelector('[data-same="'+i+'"]')?.focus({preventScroll:true});
   }
 
+  // 立ち絵など自動で読めない個体だけ選び直せる。指定は今回の画像に限る。
+  function chooseSpecies(i){
+    const body=guide.querySelector(".guideBody");
+    const current=chosen.get(key(i))||"";
+    const auto=Portraits.identify(slots[i].portrait);
+    guide.querySelector("h2").textContent=slotLabel(i)+"の種族を選択";
+    const option=(value,text)=>`<button type="button" data-kind="${esc(value)}"
+      aria-pressed="${current===value}">${esc(text)}</button>`;
+    body.innerHTML=`<div class="species-picker">
+      <div class="species-target">${image(i,false)}
+        <b>${esc(slots[i].name||slotLabel(i))}</b></div>
+      ${option("","自動判定を使う（"+(auto||"未判定")+"）")}
+      <div class="species-list">${Species.names.map(name=>option(name,name)).join("")}</div>
+    </div>`;
+    body.querySelectorAll("[data-kind]").forEach(button=>button.onclick=()=>{
+      const value=button.dataset.kind;
+      if(value)chosen.set(key(i),value);
+      else chosen.delete(key(i));
+      // 種族を直した相手についてだけ「同じ／別」の指定を解除して再判定。
+      if(i===0||i===1)overrides.delete(pairKey(1));
+      if(i===0||i===2)overrides.delete(pairKey(2));
+      guide.close();
+      updateDynamic();
+      app.querySelector('[data-species="'+i+'"]')?.focus({preventScroll:true});
+    });
+    guide.showModal();
+    guide.scrollTop=0;
+  }
+
   // 端末内の登録は明示的な操作でのみ行う。スクショや個体名は保存しない。
   function manage(){
     const groups=Portraits.groups();
@@ -77,7 +116,7 @@ const Family=(()=>{
     const body=guide.querySelector(".guideBody");
     guide.querySelector("h2").textContent="イラストの登録・管理";
     body.innerHTML=`<div class="manage-art">
-      <p>同じモンスターとして判定するイラストを選んでください。次回からもこのブラウザで使えます。</p>
+      <p>${Species.names.length}種族は登録せずに照合できます。立ち絵や新しいイラストを同じ扱いにしたいときは、ここでまとめると次回からこのブラウザで使えます。</p>
         <button type="button" class="small-btn" data-add-art>＋ スクショからイラストを追加</button>
         <input type="file" data-art-files multiple accept="image/*" hidden>
         <p class="note">伝授タブ・秘伝一覧のスクショ、または正方形に切り抜いたアイコンに対応しています。</p>
@@ -143,6 +182,7 @@ const Family=(()=>{
         if(err){message.textContent=err;return;}
       }catch{message.textContent=failure;return;}
       if(indices.includes(0))indices.forEach(i=>{
+        if(i<slots.length)chosen.delete(key(i));
         if(i>0&&i<slots.length)overrides.delete(pairKey(i));
       });
       guide.close();updateDynamic();toast("同じモンスターとして登録しました");
@@ -158,5 +198,5 @@ const Family=(()=>{
     if(!guide.open)guide.showModal();
     guide.scrollTop=0;
   }
-  return {calculate,panel,summary,select,manage,reset:()=>overrides.clear()};
+  return {calculate,panel,summary,select,chooseSpecies,manage,reset(){overrides.clear();chosen.clear();}};
 })();

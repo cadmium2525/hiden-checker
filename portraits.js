@@ -4,12 +4,25 @@
 const Portraits=(()=>{
   const side=16;
   const storageKey="hiden.illustrations.v1";
+  const detected=new WeakMap();
   const cells=[];
   for(let y=2;y<side-2;y++)for(let x=2;x<side-2;x++){
     if((x>9&&y<6)||(x<6&&y<4))continue;
     cells.push((y*side+x)*3);
   }
-  function read(px,rect){
+  // 図鑑の未実装枠。暗いイラストと区別するため、濃い茶色と白い記号の
+  // 両方を確認する。直接比較や端末内の登録でも「？」同士を一致させない。
+  function placeholder(v){
+    let dark=0,white=0;
+    for(const i of cells){
+      const r=v[i],g=v[i+1],b=v[i+2];
+      if(r<65&&g<60&&b<45&&r>=g-5&&g>b+5)dark++;
+      if(b>202&&r>207&&g>207)white++;
+    }
+    return dark>32&&white>11&&dark+white>65;
+  }
+  function identify(v){return detected.get(v)||null;}
+  function read(px,rect,standing=false){
     if(!rect||rect.x1-rect.x0<18||rect.y1-rect.y0<18)return null;
     const v=new Uint8Array(side*side*3);
     const dx=(rect.x1-rect.x0)/side,dy=(rect.y1-rect.y0)/side;
@@ -29,7 +42,11 @@ const Portraits=(()=>{
     // 一色の背景だけ、空欄などでは自動判定しない。
     const mean=cells.reduce((sum,k)=>sum+v[k]+v[k+1]+v[k+2],0)/(3*cells.length);
     const variance=cells.reduce((sum,k)=>sum+((v[k]+v[k+1]+v[k+2])/3-mean)**2,0)/cells.length;
-    return variance<140?null:v;
+    if(variance<3||placeholder(v))return null;
+    const name=Species.identify(px,rect,standing);
+    if(name)detected.set(v,name);
+    // 淡い絵でも信頼できる種族判定があるときは採用する。
+    return name||variance>=140?v:null;
   }
   // 抽出位置やJPEG圧縮のわずかな差を許す。単色に近い画像や色だけ似た
   // 別の絵は誤って減点しないよう、絶対誤差と明暗の相関の両方を確認する。
@@ -57,7 +74,7 @@ const Portraits=(()=>{
       return list.map(group=>({
         title:String(group.title).slice(0,28),
         refs:group.refs.map(s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0)))
-          .filter(a=>a.length===side*side*3)
+          .filter(a=>a.length===side*side*3&&!placeholder(a))
       })).filter(g=>g.refs.length>=2);
     }catch{return [];}
   }
@@ -94,13 +111,17 @@ const Portraits=(()=>{
     store(next);
     return "";
   }
-  function judge(parent,relative){
-    if(!parent||!relative)return {same:false,note:"未判定"};
-    const a=lookup(parent),b=lookup(relative);
-    if(a&&b)return a===b?{same:true,note:"登録が一致"}:{same:false,note:"別グループ"};
+  function judge(parent,relative,chosenParent,chosenRelative){
+    const left=chosenParent||identify(parent),right=chosenRelative||identify(relative);
+    // 今回の種族指定を最優先。未指定時はユーザーが作った組み合わせを優先。
+    if(!chosenParent&&!chosenRelative){
+      const a=lookup(parent),b=lookup(relative);
+      if(a&&b)return a===b?{same:true,note:"登録が一致"}:{same:false,note:"別グループ"};
+    }
+    if(left&&right)return left===right?{same:true,note:"種族が一致"}:{same:false,note:"別の種族"};
     if(similar(parent,relative))return {same:true,note:"イラスト一致"};
-    return {same:false,note:"一致なし"};
+    return {same:false,note:"未判定"};
   }
-  return {read,judge,link,similar,lookup,
+  return {read,identify,judge,link,similar,lookup,
     groups:()=>saved,remove:i=>store(saved.filter((_,k)=>i!==k))};
 })();

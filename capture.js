@@ -55,12 +55,12 @@ const Capture=(()=>{
       const px=cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
       const sections=Lineage.find(px).filter(s=>s.face);
       const extra=sections.some(s=>s.detail&&s.role===0)?null:Detail.portrait(px);
-      if(extra)sections.unshift({face:extra,role:0});
+      if(extra)sections.unshift({face:extra,role:0,detail:true});
       if(!sections.length&&Math.abs(cv.width/cv.height-1)<.18){
         sections.push({face:{x0:0,y0:0,x1:cv.width,y1:cv.height}});
       }
       return sections.map((s,i)=>({
-        art:Portraits.read(px,s.face), src:area(cv,s.face,150,150).toDataURL(),
+        art:Portraits.read(px,s.face,s.detail&&s.role===0), src:area(cv,s.face,150,150).toDataURL(),
         label:s.role!=null?slotLabel(s.role):"候補"+(i+1)
       })).filter(ref=>ref.art);
     }finally{cv.width=cv.height=1;}
@@ -118,7 +118,7 @@ const Capture=(()=>{
         const {image,det}=sectionImage(cv,part);
         const capture=await bitmapURL(photo,image);
         const avatar=part.face?await bitmapURL(photo,area(cv,part.face,192,192)):null;
-        const portrait=Portraits.read(px,part.face);
+        const portrait=Portraits.read(px,part.face,part.detail&&part.role===0);
         photo.sections.push({...part,photo,det,heading,capture,avatar,portrait});
       }
       cv.width=cv.height=1;
@@ -218,12 +218,14 @@ const Capture=(()=>{
   }
   function candidate(g,i,single){
     const s=g.best;
+    const species=Portraits.identify(s.portrait);
     const label=individual?slotLabel(pickingSlot):`${photos.indexOf(s.photo)+1}枚目`;
     const count=s.cards.length;
     const note=s.clipped?(s.cards.some(c=>c.starCut)?"星の一部が見切れ":"下に続く可能性あり"):!count?"検出できません":g.parts.length>1?"重複を統合":"";
     const content=`<span class="candidate-info">
       <img src="${s.heading}" alt="${label}の候補${i+1}" class="${s.bar?"name-band":"card-strip"}">
-      <span class="candidate-meta">${label}・秘伝${count}件 ${note?`<b class="${s.clipped||!count?"warning":""}">${note}</b>`:""}</span>
+      <span class="candidate-meta">${label}・秘伝${count}件 ${species?"<b>"+esc(species)+"</b>":""}
+        ${note?`<b class="${s.clipped||!count?"warning":""}">${note}</b>`:""}</span>
     </span>`;
     if(single)return `<button class="candidate" data-capture="one" data-index="${i}">
       ${content}<span class="select-one">選ぶ ›</span></button>`;

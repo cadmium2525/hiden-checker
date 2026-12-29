@@ -328,21 +328,44 @@ const Lineage = (() => {
     cv.width=w;cv.height=h;
     const ctx=cv.getContext("2d"),pix=ctx.createImageData(w,h);
     let start=w,end=0;
+    const cols=new Uint8Array(w);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const p=((bar.y0+y)*px.width+bar.x0+x)*4;
       const v=Math.min(255,Math.max(0,(px.data[p+1]-80)*1.65));
-      if(v>125){start=Math.min(start,x);end=Math.max(end,x);}
+      if(v>125){start=Math.min(start,x);end=Math.max(end,x);cols[x]=1;}
       const i=(y*w+x)*4;
       pix.data[i]=pix.data[i+1]=pix.data[i+2]=255-v;pix.data[i+3]=255;
     }
     if(end<=start)return null;
+    // 末尾の細い感嘆符が続くと、縮小画像で「リ」などに読まれる。
+    // 縦棒と下の点が分かれたものだけ先に切り分ける。
+    let suffix="";
+    while(end>start){
+      let left=end;
+      while(left>start&&cols[left-1])left--;
+      if(end-left+1>h*.18||left===start)break;
+      const runs=[];
+      for(let y=0;y<h;y++){
+        let ink=false;
+        for(let x=left;x<=end;x++)if(pix.data[(y*w+x)*4]<130)ink=true;
+        if(!ink)continue;
+        if(!runs.length||runs.at(-1).end!==y)runs.push({start:y,end:y+1});
+        else runs.at(-1).end++;
+      }
+      if(runs.length!==2||runs[0].end-runs[0].start<h*.27||
+         runs[1].end-runs[1].start>h*.18||runs[1].start<h*.58)break;
+      let prev=left-1;
+      while(prev>start&&!cols[prev])prev--;
+      if(left-prev<h*.18)break;
+      end=prev;suffix+="!";
+    }
     ctx.putImageData(pix,0,0);
     const out=document.createElement("canvas");
     out.width=Math.round((end-start+1)*72/h)+60;out.height=112;
     const dst=out.getContext("2d");
     dst.fillStyle="#fff";dst.fillRect(0,0,out.width,out.height);
     dst.drawImage(cv,start,0,end-start+1,h,30,20,out.width-60,72);
-    return out;
+    return {image:out,suffix};
   }
 
   return {find,merge,nameImage};

@@ -140,12 +140,14 @@ a{color:var(--teal)}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
 </style>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="screens.css?v=3">
-<script src="portraits.js"></script>
-<script src="family.js"></script>
+<link rel="stylesheet" href="screens.css?v=4">
+<script src="species-data.js"></script>
+<script src="species.js"></script>
+<script src="portraits.js?v=2"></script>
+<script src="family.js?v=2"></script>
 <script src="detail.js"></script>
-<script src="lineage.js"></script>
-<script src="capture.js"></script>
+<script src="lineage.js?v=2"></script>
+<script src="capture.js?v=2"></script>
 <script src="card-shapes.js"></script>
 </head>
 <body>
@@ -170,7 +172,8 @@ a{color:var(--teal)}
   <h3>3　読み取り結果を確認</h3>
   <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。「保存画像に読み取り元の画像を含める」をオフにすると、スクショの代わりに秘伝一覧を載せます。</p>
   <h3>4　親と同じモンスターか確認</h3>
-  <p>判定にはイラストを使います。立ち絵とアイコンで絵柄が違うときや手入力のときは「親との一致」で「同じ」または「別」を選べます。判定できない場合は減点しません。衣装違いなどは「イラストの登録・管理」で同じグループにできます。</p>
+  <p>イラストを34種族のデータと照合します。見た目が違っても親と同じ種族なら減点します。判定できない場合は減点しません。「親との一致」で種族を選び直すか、祖父母ごとに「同じ」「別」を指定できます。</p>
+  <p>立ち絵とアイコンの構図が大きく違う場合は「イラストの登録・管理」で同じグループに登録すると、次回から自動で判定できます。</p>
   <p class="note">画像はこの端末内で処理します。自分で登録したグループ名とイラストの特徴だけがブラウザに残ります。</p>
 </template>
 <div class="wrap"><main id="app" tabindex="-1"></main></div>
@@ -205,7 +208,9 @@ a{color:var(--teal)}
       <p><b>核なし補正：</b>四大大会完全制覇・四大大会制覇の<b>どちらもない</b>個体は、ノーブル等が強くても土台がないものとして、カテゴリ合計（素点）に<b>×0.45</b>を掛けたものが総合点になります（例：素点45.6点→20.5点）。個別四大だけでは補正は外れません。親祖父母モードでは各個体の単体点に補正を掛けてから平均し、共通秘伝の点数には掛けません。カテゴリ内訳と秘伝ごとの点数は補正前の素点で表示します。</p>
       <p>ロード秘伝・ソロモン秘伝は表示のみで0点（採点対象外）。</p>
       <p><b>親との一致</b>　親と祖父母の片方が同じモンスターなら総合点から10点、3体すべて同じなら合計25点を引きます。最低は0点です。祖父母同士だけの一致は減点しません。個体ごとの点数と共通秘伝の点数は変わりません。</p>
-      <p><b>親祖父母モード：</b>3体の単体点平均を75点分、共通秘伝を25点分。共通は大会秘伝のみ（EXトレ・シナリオ・陣営・ノーブル・技・適性・ステータス・ボスモン・ノラモン・モン類・ロードは数えない）。同じモンスターではシナリオ秘伝と陣営秘伝は共存できず合わせて1つまでですが、別々のモンスターがそれぞれ持つことはできます（共通秘伝には数えません）。★数が違っても同名なら共通。同じモンスターが四大大会完全制覇と四大大会制覇の両方を持つことはなく、別々のモンスターがそれぞれ完全制覇／制覇を持っていても、その2つは共通秘伝になりません（大会秘伝総数でも同じモンスターで二重に数えません）。重みは完全制覇10・制覇8.5・モンダビ6・個別四大3・中堅大会2.2・弱い大会1.4（3体共通は満額、2体共通は45%）、共通点＝25×(1−exp(−raw/18))。</p>
+      <p><b>親・祖父母採点</b>　3体の単体点の平均を75点分、共通秘伝を25点分として合計します。</p>
+      <p><b>共通秘伝の配点</b>　3体が持つⅢは1個5点、2体だけが持つⅡは1個2.5点です。上限は25点で、Ⅲが5個でも、Ⅲが4個とⅡが2個でも満点です。</p>
+      <p>大会秘伝だけを数えます。同名なら大会の種類や★の数にかかわらず同じ配点です。3体で共通の秘伝をⅡにも数えることはありません。「四大大会完全制覇」と「四大大会制覇」は別の秘伝です。</p>
       <p class="note">秘伝一覧は <a href="https://line-monster-farm-tetteikouryaku.com/ikusei/hiden-kouka.html" target="_blank" rel="noopener">秘伝効果一覧（LINEモンスターファーム徹底攻略）</a> を基にしています。スクショ認識はブラウザ内で行い、画像は外部送信しません。認識結果は必ず確認・修正してください。</p>
 </template>
 <script>
@@ -444,32 +449,25 @@ function scoreMonster(secrets){
     cats:cats,detail:detail,tourCount:tour.length};
 }
 
-/* 共通秘伝（大会のみ） */
-const COMMON_WEIGHT={complete:10,four:8.5,derby:6,fourInd:3,mid:2.2,weak:1.4};
+/* 共通秘伝（大会のみ）。種類や星数による重みは個体の評価にのみ使用。 */
+const COMMON={three:5,two:2.5,limit:25};
 function commonScore(slotSecretsList){
-  const holders={}; // name -> {tier,count}
-  slotSecretsList.forEach(function(secrets){
-    const seen={};
-    // 同じモンスター内の完全制覇／制覇の二重計上と同名重複を防ぐ（別モンスター同士では同名でないため共通にならない。シナリオ・陣営は大会秘伝でないため共通に数えない）
-    effectiveSecrets(secrets).forEach(function(s){
-      if(s.cat!=="tournament"||seen[s.name])return;
-      seen[s.name]=1;
-      if(!holders[s.name])holders[s.name]={tier:s.tier,count:0};
-      holders[s.name].count++;
-    });
-  });
-  // 完全制覇が3体共通なら制覇を二重に数えない
-  if(holders["四大大会完全制覇"]&&holders["四大大会完全制覇"].count===3&&holders["四大大会制覇"]){
-    delete holders["四大大会制覇"];
+  const holders=new Map();
+  for(const secrets of slotSecretsList){
+    // effectiveSecretsで同一個体の重複と完全制覇／制覇の排他を処理済み。
+    for(const s of effectiveSecrets(secrets)){
+      // 同じ位置の「未認識（白秘伝・4枚目）」同士に共通点を付けない。
+      if(s.cat!=="tournament"||!s.name||s.name.startsWith("未認識"))continue;
+      holders.set(s.name,(holders.get(s.name)||0)+1);
+    }
   }
-  const list3=[],list2=[];let raw=0;
-  Object.keys(holders).forEach(function(name){
-    const h=holders[name]; if(h.count<2)return;
-    const w=(COMMON_WEIGHT[h.tier]||1.4)*(h.count===3?1:0.45);
-    raw+=w;
-    (h.count===3?list3:list2).push(name);
-  });
-  return {points:25*(1-Math.exp(-raw/18)),raw:raw,list3:list3,list2:list2};
+  const list3=[],list2=[];
+  for(const [name,count] of holders){
+    if(count===3)list3.push(name);
+    else if(count===2)list2.push(name);
+  }
+  const raw=list3.length*COMMON.three+list2.length*COMMON.two;
+  return {points:Math.min(COMMON.limit,raw),raw,list3,list2};
 }
 </script>
 <script>
@@ -641,7 +639,8 @@ function evalFamily(res){
   let weakest=0;
   res.scores.forEach(function(s,i){if(s.total<res.scores[weakest].total)weakest=i;});
 
-  if(common.list3.length>=2)good.push({p:100,k:"共通秘伝",t:"共通秘伝Ⅲ "+common.list3.length+"個"});
+  if(common.points===COMMON.limit)good.push({p:100,k:"共通秘伝",t:"共通秘伝 25点満点"});
+  else if(common.list3.length>=2)good.push({p:100,k:"共通秘伝",t:"共通秘伝Ⅲ "+common.list3.length+"個"});
   else if(common.list2.length>=2)good.push({p:86,k:"共通秘伝",t:"共通秘伝Ⅱ "+common.list2.length+"個"});
   if(avgNoble>=4)good.push({p:90,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)});
   else if(nobleMissing===0)good.push({p:72,k:"ノーブル",t:"全員ノーブルあり"});
@@ -649,8 +648,8 @@ function evalFamily(res){
   if(avgTour>=6)good.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個"});
   if(res.scores[weakest].total>=60)good.push({p:78,k:"個体差",t:"最低個体でも"+fmt(res.scores[weakest].total)+"点"});
 
-  if(common.list3.length===0)bad.push({p:100,k:"共通秘伝",t:"共通秘伝Ⅲなし"});
-  else if(common.list3.length===1)bad.push({p:74,k:"共通秘伝",t:"共通秘伝Ⅲ 1個"});
+  if(common.points===0)bad.push({p:100,k:"共通秘伝",t:"共通の大会秘伝なし"});
+  else if(common.points<10)bad.push({p:74,k:"共通秘伝",t:"共通秘伝が"+fmtPts(common.points)+"点と少ない"});
   if(coreMissingCount>0)bad.push({p:98,k:"四大系",t:"完全制覇・制覇なし "+coreMissingCount+"体（核なし補正×0.45）"});
   if(res.avg-res.scores[weakest].total>=18)
     bad.push({p:88,k:"個体差",t:slotDisplayName(weakest)+"が"+fmt(res.scores[weakest].total)+"点と低い"});
@@ -679,7 +678,7 @@ document.querySelectorAll("[data-guide]").forEach(btn=>{
     guide.querySelector("h2").textContent=btn.textContent;
     const body=guide.querySelector(".guideBody");
     body.replaceChildren(document.getElementById(how?"how":"criteria-template").content.cloneNode(true));
-    if(!how)body.insertAdjacentHTML("afterbegin","<p>親・祖父母採点は、3体の平均で75点、共通秘伝で25点。親と片方が同じなら−10点、3体とも同じなら−25点です。祖父母同士だけの一致は減点しません。</p>");
+    if(!how)body.insertAdjacentHTML("afterbegin","<p>親・祖父母採点では、3体の平均で75点、共通秘伝で最大25点です。Ⅲは1個5点、Ⅱは1個2.5点。親と同じ種族が1体なら−10点、2体なら−25点です。</p>");
     guide.showModal();
     guide.scrollTop=0;
   };
@@ -835,14 +834,13 @@ function evalHTML(res){
 function commonNamesHTML(res){
   if(mode!=="family"||(!res.common.list3.length&&!res.common.list2.length))
     return '<div id="common-zone"></div>';
-  return '<div id="common-zone"><div class="common-names">'+
-    (res.common.list3.length
-      ? "<b>共通秘伝Ⅲ（3体共通）"+res.common.list3.length+"個</b>："+
-        res.common.list3.map(esc).join("、")+"<br>" : "")+
-    (res.common.list2.length
-      ? "<b>共通秘伝Ⅱ（2体共通）"+res.common.list2.length+"個</b>："+
-        res.common.list2.map(esc).join("、") : "")+
-  '</div></div>';
+  const {list3,list2,points}=res.common;
+  const row=(level,names,rate)=>names.length?
+    `<div><b>共通秘伝${level}　${rate}点 × ${names.length}個</b><br>${names.map(esc).join("、")}</div>`:"";
+  return `<div id="common-zone"><section class="common-names">
+    <h2>共通秘伝 <span>${fmtPts(points)} / ${COMMON.limit}点${points===COMMON.limit?"　満点":""}</span></h2>
+    ${row("Ⅲ",list3,COMMON.three)}${row("Ⅱ",list2,COMMON.two)}
+  </section></div>`;
 }
 const QUICK=["四大大会完全制覇","四大大会制覇","モンスターダービー","高貴なる獣族",
   "六英雄杯・煌","桔梗賞制覇","星統べる六天","傷だらけのプライド"];
@@ -1087,6 +1085,8 @@ function captureError(err){
 /* ============ イベント ============ */
 app.addEventListener("click",function(e){
   if(e.target.closest("[data-manage-art]")){Family.manage();return;}
+  const species=e.target.closest("[data-species]");
+  if(species){Family.chooseSpecies(+species.dataset.species);return;}
   const art=e.target.closest("[data-portrait]");
   if(art){
     const i=+art.dataset.portrait;
@@ -1595,7 +1595,8 @@ if(g>b&&b>r&&r<195)return "faction"; // ミント緑（陣営）
 if(g>r&&g>b)return "apt"; // 薄緑（適性）
 if(r>g+90&&Math.abs(g-b)<45)return "road"; // 赤
 if(r-b>125&&g-b>95)return "boss"; // 橙
-if(r-g>38&&g-b>37&&b>90&&g<211)return "solomon"; // サーモン色
+// ソロモンはサーモン色。高解像度では白い縁取りも含み、緑と青の差が小さくなる。
+if(r-g>35&&g-b>24&&b>90&&g<211)return "solomon";
 if(r>g+35&&Math.abs(g-b)<40)return "skill"; // 薄ピンク
 if(r>235&&g>215&&b>140&&b<215)return "noramon"; // 薄黄
 return "unknown";
@@ -1878,9 +1879,14 @@ if(top.best<1&&(!accept||top.best<.72||margin<.08)){
   const best=shapes[0],gap=(shapes[1]?.d??.65)-(best?.d??.65);
   if(best&&best.d<.46){
     const match=ranked.find(r=>r.entry.name===best.name);
+    // 「六英雄杯・」まで読めて末尾が不明だと、OCRでは全6種が同点になりやすい。
+    // 無関係な候補とは十分差があり、字形と文字の両方がこの大会を示すときだけ補う。
+    const cup=best.name.startsWith("六英雄杯・")&&top.entry.name.startsWith("六英雄杯・")&&
+      best.d<.28&&gap>.002&&match.agg>=top.agg-.02&&
+      (shapes.find(x=>!x.name.startsWith("六英雄杯・"))?.d??.65)>best.d+.07;
     // 同点に近い候補の判別や、文字認識が崩れた場合だけに限定。
     // 字形で選んだ秘伝は必ず「要確認」として候補も残す。
-    if((accept&&match.agg>=top.agg-.055&&gap>.004)||
+    if(cup||(accept&&match.agg>=top.agg-.055&&gap>.004)||
        (!accept&&isNoble&&best.d<.33&&gap>.006)||
        (!accept&&best.d<.415&&gap>.045)){
       top=match;
@@ -1959,12 +1965,12 @@ async function recognizeBarName(worker,data,w,h,bar,toImage){
   const rect=list?bar:{x0:Math.floor(w*.10),x1:Math.floor(w*.75),y0:bar.y0,y1:bar.y1};
   try{
     await worker.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:""});
-    const img=list?Lineage.nameImage({data,width:w,height:h},rect):
-      toImage(cardBitmap(data,w,h,rect,{mode:"white",scale:3}));
-    if(!img)return "";
-    const res=await worker.recognize(img);
+    const label=list?Lineage.nameImage({data,width:w,height:h},rect):
+      {image:toImage(cardBitmap(data,w,h,rect,{mode:"white",scale:3}))};
+    if(!label)return "";
+    const res=await worker.recognize(label.image);
     const text=(res.data?.text||"").replace(/[\s　]/g,"");
-    if(list)return text.length<=24?text:"";
+    if(list)return text&&text.length<=24?text+label.suffix:"";
     return text.match(/^(.{1,12})秘伝$/)?.[1]||"";
   }catch{return "";}
 }
@@ -2097,8 +2103,8 @@ function buildExportImage(field,trophy){
   }else{
     info.push("個体平均 "+fmt(res.avg)+"点 × 75% ＋ 共通秘伝 "+fmt(common.points)+" / 25点");
     info.push(Family.summary(res));
-    for(const [tier,names] of [["Ⅲ",common.list3],["Ⅱ",common.list2]]){
-      info.push("共通秘伝"+tier+" "+names.length+"個"+(names.length?"　"+names.join("、"):""));
+    for(const [tier,names,rate] of [["Ⅲ",common.list3,COMMON.three],["Ⅱ",common.list2,COMMON.two]]){
+      info.push("共通秘伝"+tier+"　"+rate+"点 × "+names.length+"個"+(names.length?"　"+names.join("、"):""));
     }
     const adjusted=idx.filter(i=>scores[i].coreMissing);
     if(adjusted.length)info.push("核なし補正 ×0.45　"+adjusted.map(i=>slotLabel(i)).join("、"));
