@@ -1,0 +1,2412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="assets/book.svg">
+<title>秘伝診断 | LINE モンスターファーム</title>
+<style>
+:root{
+  --bg:#e9edfb; --panel:#ffffff; --panel2:#f2f4fd; --ink:#1d2447; --sub:#666f96;
+  --line:#d4daF2; --navy:#232a5c; --navy2:#39439b; --accent:#e86a17; --gold:#f0ae00;
+  --teal:#0b9480; --pink:#ef5f9c; --bad:#c93a4a; --chip:#eef0fc; --bar:#dde2f6;
+  --good-bg:#e7f6f1; --bad-bg:#fdeef0;
+  --shadow:0 10px 30px rgba(35,42,92,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0e1230;--panel:#1a2050;--panel2:#222862;--ink:#f5f1df;--sub:#a9b0d8;
+  --line:#39418a;--navy:#12173f;--navy2:#2c357e;--accent:#ff9a3d;--gold:#ffc93c;
+  --teal:#3ec9b6;--chip:#262d68;--bar:#2c357e;--good-bg:#173f3a;--bad-bg:#47222e;
+  --shadow:0 10px 30px rgba(0,0,0,.45)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  background:
+    radial-gradient(2px 2px at 12% 18%,rgba(240,174,0,.55) 50%,transparent 51%),
+    radial-gradient(1.6px 1.6px at 84% 12%,rgba(120,140,255,.6) 50%,transparent 51%),
+    radial-gradient(1.8px 1.8px at 68% 78%,rgba(240,174,0,.4) 50%,transparent 51%),
+    radial-gradient(1.4px 1.4px at 26% 88%,rgba(120,140,255,.5) 50%,transparent 51%),
+    radial-gradient(900px 520px at 50% -10%,rgba(90,105,220,.28),transparent 65%),
+    var(--bg);
+  background-attachment:fixed;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
+  outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 48px}
+.screen{min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
+.center-screen{align-items:center;justify-content:center;text-align:center;gap:26px;padding:24px 0}
+
+/* ===== 共通ボタン ===== */
+.back-btn{align-self:flex-start;border:1px solid var(--line);background:var(--panel);
+  border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;box-shadow:var(--shadow);min-height:42px}
+.big-btn{border:0;border-radius:999px;background:linear-gradient(180deg,var(--navy2),var(--navy));
+  color:#fff;font-weight:900;font-size:22px;letter-spacing:.08em;padding:18px 34px;min-height:64px;
+  box-shadow:0 12px 26px rgba(35,42,92,.35);width:min(560px,100%)}
+.big-btn:disabled{opacity:.38;box-shadow:none;cursor:not-allowed}
+.big-btn:active:not(:disabled){transform:translateY(1px)}
+.small-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+  padding:9px 16px;font-weight:800;font-size:14px;min-height:42px;box-shadow:var(--shadow)}
+.small-btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.zip-btn{min-height:48px;padding:11px 24px;font-size:15px}
+.zip-btn:disabled{opacity:.55;cursor:wait}
+.zip-note{margin:0;color:var(--sub);font-size:12.5px;font-weight:700}
+.screen-head{width:min(720px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.screen-head .mode-name{font-weight:900;color:var(--sub);letter-spacing:.1em;font-size:14px}
+
+/* ===== 画像選択 ===== */
+.pick-single{width:min(560px,100%);min-height:min(52dvh,430px);border:3px dashed var(--navy2);
+  background:var(--panel);border-radius:28px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:36px 20px;
+  transition:border-color .15s,transform .15s}
+.pick-single:hover{border-color:var(--gold);transform:translateY(-2px)}
+.pick-single .ic{font-size:64px;line-height:1;color:var(--navy2)}
+.pick-single .lb{font-size:clamp(28px,7vw,38px);font-weight:900;letter-spacing:.06em}
+.pick-single .sb{color:var(--sub);font-weight:700;font-size:15px}
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:min(860px,100%)}
+@media(max-width:680px){.pick-grid{grid-template-columns:1fr}}
+.pick-slot{border:3px dashed var(--navy2);background:var(--panel);border-radius:22px;box-shadow:var(--shadow);
+  padding:18px 14px;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  transition:border-color .15s,transform .15s;width:100%}
+@media(max-width:680px){.pick-slot{min-height:150px}}
+.pick-slot:hover{border-color:var(--gold);transform:translateY(-2px)}
+.pick-slot.filled{border-style:solid;border-color:var(--teal)}
+.pick-slot.drag,.pick-single.drag{border-color:var(--gold);background:var(--panel2)}
+.pick-slot .tag{background:var(--navy);color:#fff;font-weight:900;border-radius:999px;padding:5px 16px;font-size:15px;letter-spacing:.08em}
+.pick-slot img{max-width:100%;max-height:170px;border-radius:12px;object-fit:contain}
+@media(max-width:680px){.pick-slot img{max-height:130px}}
+.pick-slot .lb{font-size:20px;font-weight:900}
+.pick-slot .sb{color:var(--sub);font-weight:700;font-size:13px}
+.pick-slot .done{color:var(--teal);font-weight:900;font-size:14px}
+.pick-count{font-weight:900;color:var(--sub);letter-spacing:.1em}
+.pick-ocr-status{color:var(--sub);font-weight:700;font-size:13px;margin:0;min-height:1.4em;text-align:center}
+
+/* ===== ローディング ===== */
+.loading-orb{position:relative;width:170px;height:170px;display:grid;place-items:center}
+.loading-orb::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--gold),var(--teal),var(--pink),var(--navy2),var(--gold));
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
+  animation:spin 1.5s linear infinite}
+.loading-orb .star{font-size:72px;color:var(--gold);line-height:1;
+  filter:drop-shadow(0 6px 16px rgba(240,174,0,.6));animation:pulse 1.1s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16) rotate(8deg)}}
+.loading-msg{font-size:clamp(24px,6vw,34px);font-weight:900;letter-spacing:.06em;margin:0}
+.loading-sub{color:var(--sub);font-weight:700;min-height:1.5em;margin:0}
+.loading-track{width:min(420px,86vw);height:14px;background:var(--bar);border-radius:99px;overflow:hidden}
+.loading-fill{height:100%;width:8%;border-radius:99px;
+  background:linear-gradient(90deg,var(--gold),var(--accent));transition:width .35s}
+.loading-dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
+
+/* ===== 結果 ===== */
+.result-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.result-top .acts{display:flex;gap:8px;flex-wrap:wrap}
+.score-hero{border-radius:28px;padding:30px 18px 26px;text-align:center;color:#fff;
+  background:
+    radial-gradient(2px 2px at 14% 24%,rgba(255,220,120,.9) 50%,transparent 51%),
+    radial-gradient(1.6px 1.6px at 86% 18%,rgba(255,255,255,.85) 50%,transparent 51%),
+    radial-gradient(1.8px 1.8px at 74% 82%,rgba(255,220,120,.7) 50%,transparent 51%),
+    radial-gradient(640px 300px at 50% -20%,rgba(120,140,255,.55),transparent 65%),
+    linear-gradient(165deg,var(--navy2),var(--navy) 70%);
+  box-shadow:var(--shadow)}
+.score-hero .mode-lb{font-weight:900;letter-spacing:.24em;font-size:14px;color:#ffd873}
+.score-hero .names{margin-top:6px;font-weight:800;color:#dfe4ff;font-size:15px;overflow-wrap:anywhere}
+.score-num{font-size:clamp(104px,26vw,168px);font-weight:900;line-height:1.05;
+  font-variant-numeric:tabular-nums;color:#fff;
+  text-shadow:0 4px 0 rgba(240,174,0,.9),0 16px 38px rgba(0,0,0,.4)}
+.score-num.pop{animation:pop .65s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+.score-den{font-size:clamp(20px,5vw,28px);font-weight:900;color:#ffd873;margin-left:6px}
+.rank{display:inline-block;margin-top:8px;background:var(--gold);color:#4a3200;font-weight:900;
+  border-radius:999px;padding:6px 22px;font-size:17px;letter-spacing:.08em}
+.hero-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.hero-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+  border-radius:999px;padding:7px 16px;font-weight:800;font-size:15px}
+.hero-chip b{color:#ffd873;font-size:18px}
+.indiv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.indiv span{background:rgba(0,0,0,.22);border-radius:12px;padding:7px 14px;font-weight:800;font-size:14px}
+.indiv b{color:#ffd873;font-variant-numeric:tabular-nums}
+
+.eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:640px){.eval-grid{grid-template-columns:1fr}}
+.eval{border-radius:22px;padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.eval.good{background:var(--good-bg)}
+.eval.bad{background:var(--bad-bg)}
+.eval h2{margin:0 0 10px;font-size:20px;letter-spacing:.06em}
+.eval.good h2{color:var(--teal)}
+.eval.bad h2{color:var(--bad)}
+.eval ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.eval li{font-size:16px;font-weight:700;line-height:1.55;padding-left:1.5em;position:relative}
+.eval.good li::before{content:"○";position:absolute;left:0;color:var(--teal);font-weight:900}
+.eval.bad li::before{content:"△";position:absolute;left:0;color:var(--bad);font-weight:900}
+.common-names{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:14px 18px;font-size:14px;line-height:1.8;box-shadow:var(--shadow)}
+.common-names b{color:var(--teal)}
+
+/* ===== OCR結果・手動修正 ===== */
+.ocr-zone{margin-top:30px}
+.ocr-zone>h2{font-size:16px;color:var(--sub);letter-spacing:.12em;margin:0 0 4px}
+.ocr-zone>.note{color:var(--sub);font-size:13px;margin:0 0 12px;line-height:1.6}
+.slot-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.slot-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.slot-tag{background:var(--navy);color:#fff;font-weight:900;border-radius:8px;padding:4px 12px;font-size:13px;letter-spacing:.06em}
+.slot-head img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.slot-head input[type=text]{flex:1;min-width:110px;border:1px solid transparent;border-radius:9px;
+  background:transparent;padding:7px 9px;font-weight:800;font-size:15px;min-height:38px}
+.slot-head input[type=text]:hover,.slot-head input[type=text]:focus{border-color:var(--line);background:var(--panel2)}
+.slot-score{font-weight:900;font-size:17px;color:var(--accent);font-variant-numeric:tabular-nums}
+.slot-score small{font-size:12px;color:var(--sub)}
+.ocr-msg{font-size:12.5px;color:var(--sub);line-height:1.6;margin:2px 0 8px}
+.ocr-msg.err{color:var(--bad);font-weight:700}
+.secret-list{display:flex;flex-direction:column;gap:5px}
+.empty{color:var(--sub);font-size:13.5px;text-align:center;padding:14px 8px;
+  border:1px dashed var(--line);border-radius:12px;background:var(--panel2);line-height:1.7}
+.sec{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:11px;
+  padding:4px 7px;background:var(--panel2);flex-wrap:wrap}
+.sec.warn-row{border-color:var(--bad)}
+.sec input.nm{flex:1;min-width:128px;border:1px solid transparent;border-radius:8px;background:transparent;
+  font-weight:700;font-size:14px;padding:6px 7px;min-height:36px}
+.sec input.nm:hover,.sec input.nm:focus{border-color:var(--line);background:var(--panel)}
+.badge{font-size:11px;font-weight:700;background:var(--chip);border:1px solid var(--line);
+  border-radius:999px;padding:2px 8px;color:var(--sub);white-space:nowrap}
+.badge.warn{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.pts{font-weight:800;color:var(--teal);min-width:50px;text-align:right;font-size:13.5px;font-variant-numeric:tabular-nums}
+.stars{display:flex;gap:1px}
+.stars button{border:0;background:transparent;font-size:20px;line-height:1;padding:7px 3px;min-width:31px;min-height:36px;color:#c3c9e4}
+.stars button.on{color:var(--gold)}
+.stepper{display:flex;align-items:center;gap:3px;font-size:13px;font-weight:800}
+.stepper button{width:34px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.stepper .y{color:var(--gold)} .stepper .p{color:var(--pink)}
+.del{border:0;background:transparent;color:var(--sub);font-size:16px;width:36px;height:36px}
+.cands{display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%;padding:2px 4px 4px}
+.cands-lb{font-size:12px;color:var(--sub);font-weight:700}
+.cands button{border:1px solid var(--line);background:var(--chip);border-radius:999px;
+  padding:6px 11px;font-size:12.5px;font-weight:700;min-height:34px}
+.cands button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.addbox{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.addrow{display:flex;gap:7px;flex-wrap:wrap}
+.addrow input[type=text]{flex:2;min-width:150px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel2);padding:8px 10px;min-height:40px;font-size:14px}
+.addrow select{flex:1;min-width:118px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel2);padding:8px;min-height:40px;font-size:14px}
+.addrow .small-btn{min-height:40px}
+.quick{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.quick button{border:1px solid var(--line);background:var(--chip);border-radius:999px;
+  padding:6px 11px;font-size:12.5px;font-weight:700;min-height:34px}
+
+/* ===== 折りたたみ（採点基準・設定） ===== */
+details.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);padding:6px 16px;margin-top:14px}
+details.panel summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;color:var(--sub)}
+details .body{font-size:13.5px;line-height:1.85;padding-bottom:12px}
+details table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12.5px}
+details td,details th{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+details th{background:var(--panel2)}
+.note{color:var(--sub);font-size:12.5px}
+.setting{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+.setting input[type=range]{flex:1;min-width:150px;accent-color:var(--accent);min-height:40px}
+.setting .val{font-weight:800;min-width:52px;text-align:right}
+a{color:var(--teal)}
+.toast{position:fixed;left:50%;
+  bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+  padding:11px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;
+  transition:.25s;z-index:50;max-width:92vw;text-align:center;font-size:14px}
+.toast.show{opacity:1;transform:translateX(-50%);z-index:80}
+/* ===== 結果画像プレビュー（保存用） ===== */
+.export-overlay{position:fixed;inset:0;z-index:60;background:rgba(10,13,40,.72);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.export-overlay[hidden]{display:none}
+.export-sheet{background:var(--panel);color:var(--ink);border-radius:22px;box-shadow:var(--shadow);
+  width:min(560px,100%);max-height:100%;overflow:auto;padding:18px}
+.export-sheet h2{margin:0 0 12px;font-size:20px;letter-spacing:.06em}
+.export-sheet img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);
+  -webkit-touch-callout:default}
+.export-note{color:var(--sub);font-size:13.5px;line-height:1.7;margin:12px 0 0}
+.export-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.export-acts .small-btn{min-height:46px;padding:10px 18px}
+@media (prefers-reduced-motion:reduce){
+  .loading-orb::before,.loading-orb .star,.score-num.pop,.loading-dots::after{animation:none}
+  .mode-btn,.pick-slot,.pick-single{transition:none}
+}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="assets/book.svg" width="38" height="38" alt="">秘伝診断</div>
+  <nav>
+    <button data-guide="how"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1"/></svg>使い方</button>
+    <button data-guide="rules"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>採点基準</button>
+  </nav>
+</header>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><h2 id="guideTitle"></h2><button aria-label="閉じる">×</button></form>
+  <div class="guideBody"></div>
+</dialog>
+<template id="how">
+  <h3>1　秘伝のスクショを用意</h3>
+  <p>「モンスター詳細」の伝授タブ、または「秘伝一覧」で、秘伝名と星が隠れないように撮影してください。</p>
+  <h3>2　診断モードと画像を選択</h3>
+  <p>単体採点は1枚選ぶと自動で開始します。親・祖父母採点は親1体と祖父母2体の画像をそれぞれ選び、「診断する」を押してください。</p>
+  <h3>3　読み取り結果を確認</h3>
+  <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。</p>
+  <p class="note">画像はこの端末内で処理します。ページを閉じると入力内容は消えます。</p>
+</template>
+<div class="wrap"><main id="app" tabindex="-1"></main></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="export-overlay" id="export-overlay" hidden="">
+  <div class="export-sheet" role="dialog" aria-modal="true" aria-labelledby="export-title" data-fwa-space-modal-patched="true" style="--fwa-space-modal-base-padding-top: 18px; box-sizing: border-box; padding-top: max(var(--fwa-space-modal-base-padding-top), var(--header-height, 0px));">
+    <h2 id="export-title">結果画像</h2>
+    <img id="export-img" alt="生成した結果画像">
+    <p class="export-note" id="export-note"></p>
+    <div class="export-acts">
+      <button class="small-btn" id="export-close">閉じる</button>
+      <button class="small-btn" id="export-download">ダウンロード</button>
+      <button class="small-btn primary" id="export-share">保存・共有する</button>
+    </div>
+  </div>
+</div>
+<template id="criteria-template">
+<table>
+        <tbody><tr><th>カテゴリ</th><th>上限</th><th>基準</th></tr>
+        <tr><td>ノーブル</td><td>26点</td><td>黄色☆＝1、ピンク☆＝2。合計☆0/1/2/3/4/5/6/7/8以上＝0/8/13/17.5/21.5/24/25.4/25.8/26点。最も重い配分です。</td></tr>
+        <tr><td>四大系</td><td>24点</td><td>四大大会完全制覇 ★1/2/3＝18/20.5/22.5点、四大大会制覇 ★1/2/3＝15/18/20点。<b>完全制覇と制覇はどちらか一方のみ</b>（同じモンスターは両方持てないため排他に扱い、片方を追加するともう片方は自動で外れます）。個別四大（M-1・ウィナーズ杯・グレイテスト4・ワールドモンスターズ杯）は弱い大会秘伝のため★が少ないほど高評価で、1個★1/2/3＝0.75/0.55/0.35点（発動阻害ペナルティ設定で調整可）。完全制覇・制覇とは別に数えます（四大系合計上限24点）。</td></tr>
+        <tr><td>技</td><td>11点</td><td>★1/2/3＝4/7.8/11点。複数は高い順に1・0.25・0.1…の重みで逓減合算し、上限11点。</td></tr>
+        <tr><td>モンスターダービー</td><td>8点</td><td>★1/2/3＝3.2/5.6/8点。</td></tr>
+        <tr><td>大会秘伝総数</td><td>6点</td><td>大会秘伝カテゴリのみ個数を逓減カーブで加点（0/1/2/3/4/5/6/7/8/9/10/11個以上＝0/1/1.9/2.7/3.4/4.0/4.6/5.1/5.5/5.8/5.95/6点）。共通秘伝の種として評価。</td></tr>
+        <tr><td>その他白秘伝</td><td>9.2点</td><td>シナリオ・陣営・EXトレ・四大系/モンダビ以外の大会秘伝。強い順に1・0.75・0.55・0.4・0.28・0.18・0.12・0.08…の重みで逓減合算し、上限9.2点。星統べる六天/傷だらけのプライド級＝4.6/4.9/5.2、全ステ系シナリオ＝3.6/3.8/4.0、陣営＝3.8/4.1/4.4、EXトレ＝2.1/2.3/2.5、中堅大会（ガブリエル／ミカエル記念、六英雄杯、桔梗賞制覇、IMa会長賞制覇、毎育新聞杯制覇、距離チャンピオンズ等）＝2.4/2.1/1.8、弱い大会＝1.5/1.2/0.9（中堅・弱い大会は★が多いほど減点、ペナルティ設定で調整可）。<b>シナリオ秘伝と陣営秘伝は共存できず、合わせて1つまで</b>（星統べる六天・傷だらけのプライド等のシナリオ秘伝と、交錯する運命・それぞれの育成論・トーブルの護り手系等の陣営秘伝はすべて同じ排他グループで、シナリオ／陣営のどちらを追加しても、既存のシナリオ秘伝と陣営秘伝は自動で外れて差し替わります）。同じ秘伝名の重複も1つとして数えます。</td></tr>
+        <tr><td>適性</td><td>5点</td><td><b>距離適性と地形適性は共存できず、合わせて1つまで</b>（適性は1枠）。距離適性（遠/中/近/零距離）★1/2/3＝2/3.5/5点、地形適性（雪山・火山・砂漠・森林・海岸）★1/2/3＝0.5/0.85/1.2点。距離・地形のどちらを追加しても、既存の適性秘伝は自動で外れて差し替わります。</td></tr>
+        <tr><td>ステータス</td><td>4点</td><td>最良★1/2/3＝1.5/2.5/4点、追加分は逓減。</td></tr>
+        <tr><td>ボスモン</td><td>3点</td><td>有無のみ（★数不問）。</td></tr>
+        <tr><td>ノラモン</td><td>2.8点</td><td>★数不問で、個数が増えるほど少しずつ加点。0/1/2/3/4個以上＝0/1.6/2.2/2.6/2.8点（1個目+1.6、2個目+0.6、3個目+0.4、4個目+0.2）。</td></tr>
+        <tr><td>モン類</td><td>1点</td><td>最良★1/2/3＝0.4/0.7/1点、追加分は逓減。</td></tr>
+      </tbody></table>
+      <p><b>核なし補正：</b>四大大会完全制覇・四大大会制覇の<b>どちらもない</b>個体は、ノーブル等が強くても土台がないものとして、カテゴリ合計（素点）に<b>×0.45</b>を掛けたものが総合点になります（例：素点45.6点→20.5点）。個別四大だけでは補正は外れません。親祖父母モードでは各個体の単体点に補正を掛けてから平均し、共通秘伝の点数には掛けません。カテゴリ内訳と秘伝ごとの点数は補正前の素点で表示します。</p>
+      <p>ロード秘伝・ソロモン秘伝は表示のみで0点（採点対象外）。</p>
+      <p><b>親祖父母モード：</b>3体の単体点平均を75点分、共通秘伝を25点分。共通は大会秘伝のみ（EXトレ・シナリオ・陣営・ノーブル・技・適性・ステータス・ボスモン・ノラモン・モン類・ロードは数えない）。同じモンスターではシナリオ秘伝と陣営秘伝は共存できず合わせて1つまでですが、別々のモンスターがそれぞれ持つことはできます（共通秘伝には数えません）。★数が違っても同名なら共通。同じモンスターが四大大会完全制覇と四大大会制覇の両方を持つことはなく、別々のモンスターがそれぞれ完全制覇／制覇を持っていても、その2つは共通秘伝になりません（大会秘伝総数でも同じモンスターで二重に数えません）。重みは完全制覇10・制覇8.5・モンダビ6・個別四大3・中堅大会2.2・弱い大会1.4（3体共通は満額、2体共通は45%）、共通点＝25×(1−exp(−raw/18))。</p>
+      <p class="note">秘伝一覧は <a href="https://line-monster-farm-tetteikouryaku.com/ikusei/hiden-kouka.html" target="_blank" rel="noopener">秘伝効果一覧（LINEモンスターファーム徹底攻略）</a> を基にしています。スクショ認識はブラウザ内で行い、画像は外部送信しません。認識結果は必ず確認・修正してください。</p>
+</template>
+<script>
+"use strict";
+/* ============ 秘伝辞書 ============ */
+// cat: noble/tournament/scenario/faction/ex/status/aptDist/aptTerrain/skill/boss/noramon/monrui/road/solomon
+// tier(tournament): complete/four/derby/fourInd/mid/weak ; tier(scenario): top/allstat
+const DICT=[];
+function add(name,cat,tier,aliases){DICT.push({name:name,cat:cat,tier:tier||"",aliases:aliases||[]});}
+["幻霊","無機","創造","獣族","魔族","怪物"].forEach(function(x){add("高貴なる"+x,"noble");});
+add("四大大会完全制覇","tournament","complete",["四大大会完全制覇秘伝"]);
+add("四大大会制覇","tournament","four",["四大大会制覇秘伝"]);
+add("モンスターダービー","tournament","derby",["モンスターダービー秘伝","モンダビ"]);
+["M-1グランプリ","ウィナーズ杯","グレイテスト4","ワールドモンスターズ杯"].forEach(function(n){add(n,"tournament","fourInd");});
+add("ウィナーズ","tournament","fourInd"); // alias entry removed below via dedupe preference
+DICT.pop();
+["ガブリエル記念","ミカエル記念"].forEach(function(n){add(n,"tournament","mid");});
+["蒼","煌","紅","冥","翠","琥"].forEach(function(x){add("六英雄杯・"+x,"tournament","mid",["六英雄杯"+x]);});
+["インファイト・チャンピオンズ","ニアライト・チャンピオンズ","ミドルレンジ・チャンピオンズ","ロングレイル・チャンピオンズ"].forEach(function(n){add(n,"tournament","mid");});
+["IMa会長賞制覇","毎育新聞杯制覇","桔梗賞制覇","雪月花賞制覇","花水木賞制覇"].forEach(function(n){add(n,"tournament","mid");});
+["キュマイラ記念","アルテミス記念","アトロポス記念","アトランタ記念"].forEach(function(n){add(n,"tournament","mid");});
+["スーパーヒーローズ杯","スーパーニュートラル杯","スーパーヒールズ杯",
+ "雪月花賞（夏）","雪月花賞（冬）","桔梗賞（夏）","桔梗賞（冬）","花水木賞（夏）","花水木賞（冬）",
+ "毎育新聞杯（春）","毎育新聞杯（秋）","IMa会長賞（春）","IMa会長賞（秋）",
+ "サファイア記念","エメラルド記念","プラチナ記念","ルビー記念","アンバー記念","スピネル記念",
+ "トーブル豪海杯","マンディー熱砂杯","パパス雪華杯","バレバレ風樹杯","カウレア火群杯",
+ "ベルロス記念","ポリトカ記念"].forEach(function(n){add(n,"tournament","weak");});
+["マンディー","パレパレ","パパス","トーブル","カウレア"].forEach(function(p){
+  ["の力","の星","の速さ"].forEach(function(s){add(p+s,"tournament","weak");});
+});
+add("星統べる六天","scenario","top",["星統べる六天秘伝"]);
+add("傷だらけのプライド","scenario","top",["傷だらけのプライド秘伝"]);
+["白と黒の境界線","IMaチャンピオンズC","炎心のメリッサ"].forEach(function(n){add(n,"scenario","allstat");});
+["交錯する運命・天","交錯する運命・星","交錯する運命・翼"].forEach(function(n){
+  add(n,"faction","",[n.replace("交錯","交差")]);
+});
+["それぞれの育成論・友人","それぞれの育成論・好敵","それぞれの育成論・師匠"].forEach(function(n){
+  add(n,"faction","",[n.replace("・","")]);
+});
+["トーブルの護り手・モングラ","トーブルの護り手・グラスラ","トーブルの護り手・ロード"].forEach(function(n){add(n,"faction");});
+["育成論","六天将","天星翼","護り手"].forEach(function(n){add(n,"ex","",[n+"秘伝"]);});
+["グジラキング","フェニックス","マグマハート","スナイプ","ムネンド","カムイ","サンドゴーレム","スピナー","シロゾー","プラント","ディノ","ニャー","ハム","ワーム","ゲル","シロモッチー"].forEach(function(n){add(n,"noramon");});
+["ヒノトリ","キジン","イブリース","ムー","イルミネ","ハクタク"].forEach(function(n){add(n,"boss","",[n+"・妖"]);});
+["獣族","魔族","幻霊","創造","無機","怪物"].forEach(function(n){add(n,"monrui");});
+["ライフ","ちから","かしこさ","命中","回避","丈夫さ"].forEach(function(n){add(n,"status");});
+["近距離適性","中距離適性","遠距離適性","零距離適性"].forEach(function(n){add(n,"aptDist");});
+["雪山適性","砂漠適性","火山適性","森林適性","海岸適性"].forEach(function(n){add(n,"aptTerrain");});
+["近距離技","中距離技","遠距離技","零距離技"].forEach(function(n){add(n,"skill");});
+["赤","青","緑","黄","白","黒"].forEach(function(c){
+  ["近距離技","中距離技","遠距離技","零距離技"].forEach(function(n){add(n+"（"+c+"）","skill","",[n+"("+c+")"]);});
+});
+add("暗白の先導者","road"); add("紅華の先導者","road"); add("ロード秘伝","road");
+add("ソロモン秘伝","solomon");
+const DICT_MAP={}; DICT.forEach(function(d){DICT_MAP[d.name]=d;});
+const CAT_LABEL={noble:"ノーブル",tournament:"大会",scenario:"シナリオ",faction:"陣営",ex:"EXトレ",
+  status:"ステータス",aptDist:"距離適性",aptTerrain:"地形適性",skill:"技",boss:"ボスモン",
+  noramon:"ノラモン",monrui:"モン類",road:"ロード（対象外）",solomon:"ソロモン（対象外）",other:"その他"};
+const TIER_LABEL={complete:"四大・完全",four:"四大・制覇",derby:"モンダビ",fourInd:"個別四大",mid:"中堅大会",weak:"弱い大会",top:"シナリオ・最上位",allstat:"シナリオ・全ステ"};
+
+/* ============ 採点 ============ */
+const ALLOC=[
+ ["noble","ノーブル",26],["four","四大系",24],["skill","技",11],["derby","モンスターダービー",8],
+ ["tourCount","大会秘伝総数",6],["otherWhite","その他白秘伝",9.2],["apt","適性",5],
+ ["status","ステータス",4],["boss","ボスモン",3],["noramon","ノラモン",2.8],["monrui","モン類",1]
+];
+// 配点合計100点。適性は距離・地形合わせて1枠（最大5点）で、
+// 旧・地形適性枠の1.2点はシナリオ・陣営（その他白秘伝の上限と基礎点）に移した
+const TOUR_COUNT_CURVE=[0,1,1.9,2.7,3.4,4.0,4.6,5.1,5.5,5.8,5.95,6]; // 0〜11個以上
+const NOBLE_CURVE=[0,8,13,17.5,21.5,24,25.4,25.8,26]; // 合計☆0〜8以上
+const NORAMON_CURVE=[0,1.6,2.2,2.6,2.8]; // ノラモン0〜4個以上（★数不問、増分1.6/0.6/0.4/0.2）
+const CORE_MISSING_FACTOR=0.45; // 核なし補正：完全制覇・制覇のどちらもない個体は総合点×0.45
+let penalty=1.0; // 0..2
+
+function starVal(table,star){return table[Math.min(3,Math.max(1,star))-1];}
+function otherWhiteBase(s){
+  const st=s.star;
+  if(s.cat==="scenario"&&s.tier==="top")return starVal([4.6,4.9,5.2],st);
+  if(s.cat==="scenario")return starVal([3.6,3.8,4.0],st);
+  if(s.cat==="faction")return starVal([3.8,4.1,4.4],st);
+  if(s.cat==="ex")return starVal([2.1,2.3,2.5],st);
+  if(s.cat==="tournament"&&s.tier==="mid")return Math.max(0,2.4-0.3*(st-1)*penalty); // ★1/2/3=2.4/2.1/1.8（ペナルティ100%時）
+  if(s.cat==="tournament"&&s.tier==="weak")return Math.max(0,1.5-0.3*(st-1)*penalty); // ★1/2/3=1.5/1.2/0.9（ペナルティ100%時）
+  return 0;
+}
+function isApt(s){return s.cat==="aptDist"||s.cat==="aptTerrain";}
+function aptBase(s){
+  if(s.cat==="aptDist")return starVal([2,3.5,5],s.star);
+  if(s.cat==="aptTerrain")return starVal([0.5,0.85,1.2],s.star);
+  return 0;
+}
+function isOtherWhite(s){
+  return s.cat==="scenario"||s.cat==="faction"||s.cat==="ex"||
+    (s.cat==="tournament"&&(s.tier==="mid"||s.tier==="weak"));
+}
+// 重み付き合算（上限で打ち切り）。items:[{s,base}] 戻り: 合計、detailに加点記録
+function weightedSum(items,weights,cap,detail){
+  const sorted=items.slice().sort(function(a,b){return b.base-a.base;});
+  let total=0;
+  sorted.forEach(function(it,i){
+    const w=i<weights.length?weights[i]:weights[weights.length-1]*Math.pow(0.55,i-weights.length+1);
+    let v=Math.min(it.base*w,Math.max(0,cap-total));
+    total+=v;
+    if(detail)detail[it.s.id]=(detail[it.s.id]||0)+v;
+  });
+  return Math.min(cap,total);
+}
+
+// 同じモンスターの排他ルール：
+// ・四大大会完全制覇と四大大会制覇はどちらか一方のみ（完全制覇を残す）
+// ・距離適性と地形適性は共存できず、適性は合わせて1つまで（1枠）
+// ・シナリオ秘伝と陣営秘伝は共存できず、合わせて1つまで
+//   （星統べる六天・傷だらけのプライド等のシナリオ秘伝と、交錯する運命・それぞれの育成論・
+//     トーブルの護り手系等の陣営秘伝はすべて同じ排他グループ）
+// ・同じ秘伝名の重複は1つとして数える（強い方を残す）
+// 万一複数入っていても、採点・大会秘伝総数・共通秘伝では上記どおり1つだけ数える。
+function secretStrength(s){
+  return (s.cat==="noble"||s.cat==="road")?(s.yellow||0)+(s.pink||0)*2:s.star;
+}
+function effectiveSecrets(secrets){
+  const byName={},order=[];
+  secrets.forEach(function(s){
+    if(!(s.name in byName)){byName[s.name]=s;order.push(s.name);}
+    else if(secretStrength(s)>secretStrength(byName[s.name]))byName[s.name]=s;
+  });
+  let list=order.map(function(n){return byName[n];});
+  if(list.some(function(s){return s.name==="四大大会完全制覇";})){
+    list=list.filter(function(s){return s.name!=="四大大会制覇";});
+  }
+  // シナリオ＋陣営の combined group から1つだけ（採点値が高い方を残す）
+  (function(){
+    const group=list.filter(function(s){return s.cat==="scenario"||s.cat==="faction";});
+    if(group.length<=1)return;
+    let keep=group[0];
+    group.forEach(function(s){
+      const b=otherWhiteBase(s),kb=otherWhiteBase(keep);
+      if(b>kb||(b===kb&&s.star>keep.star))keep=s;
+    });
+    list=list.filter(function(s){
+      return (s.cat!=="scenario"&&s.cat!=="faction")||s===keep;
+    });
+  })();
+  // 適性は1枠：距離適性と地形適性が両方入っていても、採点値が高い方だけ数える
+  (function(){
+    const group=list.filter(isApt);
+    if(group.length<=1)return;
+    let keep=group[0];
+    group.forEach(function(s){if(aptBase(s)>aptBase(keep))keep=s;});
+    list=list.filter(function(s){return !isApt(s)||s===keep;});
+  })();
+  return list;
+}
+function scoreMonster(secrets){
+  const detail={}; secrets.forEach(function(s){detail[s.id]=0;});
+  const effective=effectiveSecrets(secrets);
+  const cats={}; ALLOC.forEach(function(a){cats[a[0]]=0;});
+  const byCat=function(c){return effective.filter(function(s){return s.cat===c;});};
+  const tour=byCat("tournament");
+
+  // 四大系 24
+  (function(){
+    let total=0;
+    const comp=tour.filter(function(s){return s.tier==="complete";});
+    const four=tour.filter(function(s){return s.tier==="four";});
+    let main=null,mainVal=0;
+    if(comp.length){main=comp.sort(function(a,b){return b.star-a.star;})[0];mainVal=starVal([18,20.5,22.5],main.star);}
+    else if(four.length){main=four.sort(function(a,b){return b.star-a.star;})[0];mainVal=starVal([15,18,20],main.star);}
+    if(main){const v=Math.min(mainVal,24);detail[main.id]+=v;total+=v;}
+    // 個別四大は弱い大会秘伝なので、中堅・弱い大会と同じく★が少ないほど高得点
+    // （★1/2/3＝0.75/0.55/0.35点、ペナルティ100%時。0%では★数で下がらない）
+    tour.filter(function(s){return s.tier==="fourInd";})
+      .sort(function(a,b){return a.star-b.star;})
+      .forEach(function(s){
+        const st=Math.min(3,Math.max(1,s.star));
+        const base=Math.max(0,0.75-0.2*(st-1)*penalty);
+        const v=Math.min(base,Math.max(0,24-total));
+        detail[s.id]+=v;total+=v;
+      });
+    cats.four=total;
+  })();
+
+  // ノーブル 26（☆合計カーブ、複数は☆比で配分）
+  (function(){
+    const list=byCat("noble");
+    const totalStars=list.reduce(function(a,s){return a+(s.yellow||0)+(s.pink||0)*2;},0);
+    const pts=NOBLE_CURVE[Math.min(8,totalStars)]||0;
+    list.forEach(function(s){
+      const st=(s.yellow||0)+(s.pink||0)*2;
+      detail[s.id]+=totalStars>0?pts*st/totalStars:0;
+    });
+    cats.noble=pts;
+  })();
+
+  // 技 11
+  cats.skill=weightedSum(byCat("skill").map(function(s){return{s:s,base:starVal([4,7.8,11],s.star)};}),
+    [1,0.25,0.1],11,detail);
+  // モンダビ 8
+  (function(){
+    const list=tour.filter(function(s){return s.tier==="derby";}).sort(function(a,b){return b.star-a.star;});
+    if(list.length){const v=starVal([3.2,5.6,8],list[0].star);detail[list[0].id]+=v;cats.derby=v;}
+  })();
+  // 大会秘伝総数 6
+  cats.tourCount=TOUR_COUNT_CURVE[Math.min(TOUR_COUNT_CURVE.length-1,tour.length)];
+  // その他白秘伝 9.2（シナリオ・陣営の基礎点に旧・地形適性枠の1.2点を上乗せ済み）
+  cats.otherWhite=weightedSum(effective.filter(isOtherWhite).map(function(s){return{s:s,base:otherWhiteBase(s)};}),
+    [1,0.75,0.55,0.4,0.28,0.18,0.12,0.08],9.2,detail);
+  // 適性5（距離・地形合わせて1枠、effectiveSecretsで1つに絞り済み）/ ステータス4 / モン類1
+  cats.apt=weightedSum(effective.filter(isApt).map(function(s){return{s:s,base:aptBase(s)};}),[1],5,detail);
+  cats.status=weightedSum(byCat("status").map(function(s){return{s:s,base:starVal([1.5,2.5,4],s.star)};}),[1,0.25,0.1],4,detail);
+  cats.monrui=weightedSum(byCat("monrui").map(function(s){return{s:s,base:starVal([0.4,0.7,1],s.star)};}),[1,0.25,0.1],1,detail);
+  // ボスモン3（有無のみ、★数不問）
+  (function(){
+    const list=byCat("boss");
+    if(list.length){detail[list[0].id]+=3;cats.boss=3;}
+  })();
+  // ノラモン2.8（★数不問、個数で逓増：1個目+1.6、2個目+0.6、3個目+0.4、4個目+0.2、5個目以降+0）
+  (function(){
+    const list=byCat("noramon");
+    list.forEach(function(s,i){
+      detail[s.id]+=NORAMON_CURVE[Math.min(i+1,NORAMON_CURVE.length-1)]-
+        NORAMON_CURVE[Math.min(i,NORAMON_CURVE.length-1)];
+    });
+    cats.noramon=NORAMON_CURVE[Math.min(list.length,NORAMON_CURVE.length-1)];
+  })();
+
+  const rawTotal=Math.min(100,ALLOC.reduce(function(a,x){return a+cats[x[0]];},0));
+  // 核なし補正：四大大会完全制覇・四大大会制覇のどちらもない個体は、
+  // ノーブル等が強くても土台がないものとして総合点を強めに割り引く（×0.45）。
+  // カテゴリ内訳（cats）と秘伝ごとの点数（detail）は補正前の素点のまま残す。
+  const coreMissing=!tour.some(function(s){return s.tier==="complete"||s.tier==="four";});
+  const factor=coreMissing?CORE_MISSING_FACTOR:1;
+  return {total:rawTotal*factor,rawTotal:rawTotal,coreMissing:coreMissing,factor:factor,
+    cats:cats,detail:detail,tourCount:tour.length};
+}
+
+/* 共通秘伝（大会のみ） */
+const COMMON_WEIGHT={complete:10,four:8.5,derby:6,fourInd:3,mid:2.2,weak:1.4};
+function commonScore(slotSecretsList){
+  const holders={}; // name -> {tier,count}
+  slotSecretsList.forEach(function(secrets){
+    const seen={};
+    // 同じモンスター内の完全制覇／制覇の二重計上と同名重複を防ぐ（別モンスター同士では同名でないため共通にならない。シナリオ・陣営は大会秘伝でないため共通に数えない）
+    effectiveSecrets(secrets).forEach(function(s){
+      if(s.cat!=="tournament"||seen[s.name])return;
+      seen[s.name]=1;
+      if(!holders[s.name])holders[s.name]={tier:s.tier,count:0};
+      holders[s.name].count++;
+    });
+  });
+  // 完全制覇が3体共通なら制覇を二重に数えない
+  if(holders["四大大会完全制覇"]&&holders["四大大会完全制覇"].count===3&&holders["四大大会制覇"]){
+    delete holders["四大大会制覇"];
+  }
+  const list3=[],list2=[];let raw=0;
+  Object.keys(holders).forEach(function(name){
+    const h=holders[name]; if(h.count<2)return;
+    const w=(COMMON_WEIGHT[h.tier]||1.4)*(h.count===3?1:0.45);
+    raw+=w;
+    (h.count===3?list3:list2).push(name);
+  });
+  return {points:25*(1-Math.exp(-raw/18)),raw:raw,list3:list3,list2:list2};
+}
+</script>
+<script>
+"use strict";
+/* ============ 状態 ============ */
+let mode="single";
+let screen="home"; // home / pick / loading / result
+let uid=1;
+let criteriaOpen=false;
+let scoreAnimToken=0;
+function mkSecret(name,star,opt){
+  opt=opt||{};
+  const d=DICT_MAP[name];
+  return {id:uid++,name:name,cat:opt.cat||(d?d.cat:"other"),tier:opt.tier||(d?d.tier:""),
+    star:star||1,yellow:opt.yellow||0,pink:opt.pink||0,needCheck:!!opt.needCheck,
+    candidates:opt.candidates||[]};
+}
+function mkSlot(){return {name:"",secrets:[],imgURL:null,imgEl:null,ocrMsg:"",ocrErr:false};}
+const slots=[mkSlot(),mkSlot(),mkSlot()];
+const SLOT_LABELS={single:["単体"],family:["親","祖父母1","祖父母2"]};
+function activeIndices(){return mode==="single"?[0]:[0,1,2];}
+function slotLabel(i){return SLOT_LABELS[mode][mode==="single"?0:i];}
+function slotDisplayName(i){
+  return slotLabel(i)+(slots[i].name?"「"+slots[i].name+"」":"");
+}
+function fmt(n){return (Math.round(n*10)/10).toFixed(1);}
+function fmtPts(n){return String(Math.round(n*100)/100);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2800);
+}
+const app=document.getElementById("app");
+
+/* ============ 結果計算 ============ */
+function computeResult(){
+  const idx=activeIndices();
+  const scores=idx.map(function(i){return scoreMonster(slots[i].secrets);});
+  let total,common=null,avg=null;
+  if(mode==="single"){
+    total=scores[0].total;
+  }else{
+    avg=scores.reduce(function(a,s){return a+s.total;},0)/3;
+    common=commonScore(slots.map(function(sl){return sl.secrets;}));
+    total=avg*0.75+common.points;
+  }
+  return {idx:idx,scores:scores,total:Math.min(100,total),common:common,avg:avg};
+}
+function rankOf(total){
+  return total>=90?"Sランク":total>=80?"Aランク":total>=70?"Bランク":
+    total>=60?"Cランク":total>=50?"Dランク":"Eランク";
+}
+
+/* ============ 評価文（良い点・悪い点） ============ */
+function monsterMetrics(i){
+  const eff=effectiveSecrets(slots[i].secrets);
+  const find=function(fn){return eff.filter(fn);};
+  const bestStar=function(list){return list.length?Math.max.apply(null,list.map(function(s){return s.star;})):0;};
+  const complete=find(function(s){return s.name==="四大大会完全制覇";})[0]||null;
+  const four=find(function(s){return s.name==="四大大会制覇";})[0]||null;
+  const derby=find(function(s){return s.tier==="derby";})[0]||null;
+  const skills=find(function(s){return s.cat==="skill";});
+  return {
+    eff:eff,
+    nobleStars:find(function(s){return s.cat==="noble";})
+      .reduce(function(a,s){return a+(s.yellow||0)+(s.pink||0)*2;},0),
+    complete:complete,four:four,derby:derby,
+    skillBest:bestStar(skills),skillCount:skills.length,
+    fourInd:find(function(s){return s.tier==="fourInd";}).length,
+    boss:find(function(s){return s.cat==="boss";}).length>0,
+    noramonCount:find(function(s){return s.cat==="noramon";}).length,
+    scenFaction:find(function(s){return s.cat==="scenario"||s.cat==="faction";})[0]||null,
+    aptBest:bestStar(find(function(s){return s.cat==="aptDist";})),
+    aptTerrainBest:bestStar(find(function(s){return s.cat==="aptTerrain";})),
+    statusBest:bestStar(find(function(s){return s.cat==="status";})),
+    obstruct:find(function(s){
+      return s.cat==="tournament"&&(s.tier==="mid"||s.tier==="weak")&&s.star>=3;}).length
+  };
+}
+function pickTop(cands,fallback,limit){
+  // 同じ話題（k）は1個だけ。例：ノーブル☆6と「ノーブルで24点」は同時に出さない
+  // 良い点は最大4個（技★3のような満点級が押し出されないように）、悪い点は最大3個
+  limit=limit||3;
+  const seen={},out=[];
+  const take=function(c){
+    const k=c.k||c.t;
+    if(out.length>=limit||seen[k])return;
+    seen[k]=1;out.push(c.t);
+  };
+  cands.slice().sort(function(a,b){return b.p-a.p;}).forEach(take);
+  // 補完は2個に満たないときだけ（同じ話題は重ねない）
+  if(out.length<2)(fallback||[]).slice().sort(function(a,b){return b.p-a.p;}).forEach(function(c){
+    if(out.length<2)take(c);
+  });
+  return out.length?out:["特になし"];
+}
+const CAT_SHORT={noble:"ノーブル",four:"四大系",skill:"技",derby:"モンダビ",
+  tourCount:"大会秘伝",otherWhite:"その他白秘伝",apt:"適性",status:"ステータス",
+  boss:"ボスモン",noramon:"ノラモン",monrui:"モン類"};
+function catFallbacks(cats,good){
+  return ALLOC.map(function(a){
+    return {k:CAT_SHORT[a[0]]||a[1],ratio:a[2]?cats[a[0]]/a[2]:0,v:cats[a[0]]};
+  }).filter(function(r){return good?(r.v>0&&r.ratio>=0.7):r.ratio<=0.5;})
+    .sort(function(x,y){return good?y.ratio-x.ratio:x.ratio-y.ratio;})
+    .map(function(r,i){
+      return {p:30-i,k:r.k,t:good?r.k+"が高い":r.k+"が低い"};
+    });
+}
+function evalSingle(res){
+  const m=monsterMetrics(0),sc=res.scores[0],good=[],bad=[];
+  if(m.nobleStars>=3)good.push({p:100,k:"ノーブル",t:"ノーブル☆"+m.nobleStars});
+  if(m.complete&&m.complete.star>=2)good.push({p:95,k:"四大系",t:"完全制覇★"+m.complete.star});
+  else if(m.four&&m.four.star>=2)good.push({p:88,k:"四大系",t:"制覇★"+m.four.star});
+  if(sc.tourCount>=7)good.push({p:90,k:"大会秘伝",t:"大会秘伝"+sc.tourCount+"個"});
+  if(m.derby&&m.derby.star>=2)good.push({p:82,k:"モンダビ",t:"モンダビ★"+m.derby.star});
+  // 技★3は満点級なので良い点に必ず入る優先度にする（技★2は通常の優先度）
+  if(m.skillBest>=3)good.push({p:91,k:"技",t:"技★3"});
+  else if(m.skillBest===2)good.push({p:80,k:"技",t:"技★2"});
+  if(m.scenFaction)good.push({p:74,k:"その他白秘伝",t:m.scenFaction.name+"あり"});
+  if(m.fourInd>=4)good.push({p:66,k:"個別四大",t:"個別四大4つ"});
+  if(m.noramonCount>=3)good.push({p:65,k:"ノラモン",t:"ノラモン"+m.noramonCount+"個"});
+  if(m.boss)good.push({p:64,k:"ボスモン",t:"ボスモンあり"});
+  if(m.aptBest>=3)good.push({p:58,k:"適性",t:"距離適性★3"});
+
+  if(!m.complete&&!m.four)bad.push({p:102,k:"四大系",t:"完全制覇・制覇なし（核なし補正×0.45）"});
+  else if(m.complete&&m.complete.star===1)bad.push({p:78,k:"四大系",t:"完全制覇★1"});
+  else if(m.four&&!m.complete&&m.four.star===1)bad.push({p:62,k:"四大系",t:"制覇★1"});
+  if(m.nobleStars===0)bad.push({p:100,k:"ノーブル",t:"ノーブルなし"});
+  else if(m.nobleStars<=2)bad.push({p:82,k:"ノーブル",t:"ノーブル☆"+m.nobleStars+"と低い"});
+  if(m.skillBest===0)bad.push({p:92,k:"技",t:"技なし"});
+  else if(m.skillBest===1)bad.push({p:86,k:"技",t:"技★1"});
+  if(!m.derby)bad.push({p:88,k:"モンダビ",t:"モンダビなし"});
+  else if(m.derby.star===1)bad.push({p:72,k:"モンダビ",t:"モンダビ★1"});
+  // 大会秘伝は5個あれば充分なので、悪い点にするのは4個以下のときだけ
+  if(sc.tourCount<=4)bad.push({p:84,k:"大会秘伝",t:"大会秘伝"+sc.tourCount+"個と少ない"});
+  if(m.obstruct>=1)bad.push({p:76,k:"発動阻害",t:"中堅・弱い大会★3が"+m.obstruct+"個（発動阻害）"});
+  if(!m.scenFaction)bad.push({p:56,k:"その他白秘伝",t:"シナリオ／陣営なし"});
+  // ノラモンは1個あれば及第点なので、悪い点にするのはボスモンも含めて0個のときだけ
+  if(!m.boss&&m.noramonCount===0)bad.push({p:48,k:"ボスモン",t:"ボスモン・ノラモンなし"});
+  if(m.aptBest===0&&m.aptTerrainBest===0)bad.push({p:54,k:"適性",t:"適性なし"});
+  else if(m.aptBest===0)bad.push({p:54,k:"適性",t:"地形適性のみ"});
+
+  return {
+    good:pickTop(good,catFallbacks(sc.cats,true),4),
+    // 悪い点は補完で水増ししない（及第点の項目を悪い点にしないため、1個だけ・特になしもあり）
+    bad:pickTop(bad,[])
+  };
+}
+function evalFamily(res){
+  const ms=[0,1,2].map(monsterMetrics);
+  const common=res.common,good=[],bad=[];
+  const avgCats={};
+  ALLOC.forEach(function(a){
+    avgCats[a[0]]=res.scores.reduce(function(s,x){return s+x.cats[a[0]];},0)/3;
+  });
+  const avgTour=res.scores.reduce(function(s,x){return s+x.tourCount;},0)/3;
+  const avgNoble=ms.reduce(function(s,m){return s+m.nobleStars;},0)/3;
+  const completeHolders=ms.filter(function(m){return m.complete;}).length;
+  const nobleMissing=ms.filter(function(m){return m.nobleStars===0;}).length;
+  const coreMissingCount=ms.filter(function(m){return !m.complete&&!m.four;}).length;
+  const derbyHolders=ms.filter(function(m){return m.derby;}).length;
+  const obstructTotal=ms.reduce(function(s,m){return s+m.obstruct;},0);
+  let weakest=0;
+  res.scores.forEach(function(s,i){if(s.total<res.scores[weakest].total)weakest=i;});
+
+  if(common.list3.length>=2)good.push({p:100,k:"共通秘伝",t:"共通秘伝Ⅲ "+common.list3.length+"個"});
+  else if(common.list2.length>=2)good.push({p:86,k:"共通秘伝",t:"共通秘伝Ⅱ "+common.list2.length+"個"});
+  if(avgNoble>=4)good.push({p:90,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)});
+  else if(nobleMissing===0)good.push({p:72,k:"ノーブル",t:"全員ノーブルあり"});
+  if(completeHolders>=1)good.push({p:88,k:"四大系",t:"完全制覇 "+completeHolders+"体"});
+  if(avgTour>=6)good.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個"});
+  if(res.scores[weakest].total>=60)good.push({p:78,k:"個体差",t:"最低個体でも"+fmt(res.scores[weakest].total)+"点"});
+
+  if(common.list3.length===0)bad.push({p:100,k:"共通秘伝",t:"共通秘伝Ⅲなし"});
+  else if(common.list3.length===1)bad.push({p:74,k:"共通秘伝",t:"共通秘伝Ⅲ 1個"});
+  if(coreMissingCount>0)bad.push({p:98,k:"四大系",t:"完全制覇・制覇なし "+coreMissingCount+"体（核なし補正×0.45）"});
+  if(res.avg-res.scores[weakest].total>=18)
+    bad.push({p:88,k:"個体差",t:slotDisplayName(weakest)+"が"+fmt(res.scores[weakest].total)+"点と低い"});
+  if(nobleMissing>0)bad.push({p:86,k:"ノーブル",t:"ノーブルなし "+nobleMissing+"体"});
+  else if(avgNoble<=2)bad.push({p:68,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)+"と低い"});
+  if(avgTour<=4.5)bad.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個と少ない"});
+  if(derbyHolders===0)bad.push({p:80,k:"モンダビ",t:"モンダビなし"});
+  else if(derbyHolders===1)bad.push({p:60,k:"モンダビ",t:"モンダビ1体のみ"});
+  if(ms.every(function(m){return m.skillBest<=1;}))
+    bad.push({p:76,k:"技",t:"技が全員★1以下"});
+  if(obstructTotal>=3)bad.push({p:70,k:"発動阻害",t:"中堅・弱い大会★3 合計"+obstructTotal+"個（発動阻害）"});
+
+  return {
+    good:pickTop(good,catFallbacks(avgCats,true),4),
+    bad:pickTop(bad,[])
+  };
+}
+function evaluate(res){return mode==="single"?evalSingle(res):evalFamily(res);}
+
+/* ============ 画面：トップ ============ */
+
+const guide=document.querySelector("#guide");
+document.querySelectorAll("[data-guide]").forEach(btn=>{
+  btn.onclick=()=>{
+    const how=btn.dataset.guide==="how";
+    guide.querySelector("h2").textContent=btn.textContent;
+    const body=guide.querySelector(".guideBody");
+    body.replaceChildren(document.getElementById(how?"how":"criteria-template").content.cloneNode(true));
+    if(!how)body.insertAdjacentHTML("afterbegin","<p>単体は各カテゴリの合計で100点満点。親・祖父母は3体の平均で75点、共通秘伝で25点です。</p>");
+    guide.showModal();
+    guide.scrollTop=0;
+  };
+});
+guide.onclick=e=>{if(e.target===guide)guide.close();};
+function renderHome(){
+  screen="home";scoreAnimToken++;
+  slots.forEach(clearSlot);
+  app.innerHTML=`
+  <section class="home">
+    <div class="kicker">LINE モンスターファーム</div>
+    <h1><i></i>秘伝診断<i></i></h1>
+    <p class="intro">スクショから秘伝を読み取り、100点満点で採点！</p>
+    <div class="modes">
+      <button class="mode" data-mode="single">
+        <span class="sprite"></span>
+        <strong>単体採点</strong>
+        <span class="description">モンスター1体の秘伝を評価</span>
+        <span class="cta">スクショ1枚で始める</span>
+      </button>
+      <button class="mode family" data-mode="family">
+        <span class="sprite"></span>
+        <strong>親・祖父母採点</strong>
+        <span class="description">3体の秘伝と共通秘伝をまとめて評価</span>
+        <span class="cta">スクショ3枚で始める</span>
+      </button>
+    </div>
+    <p class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z"/><path d="m8 12 3 3 5-6"/></svg>画像は端末内で処理され、外部に送信されません</p>
+  </section>
+  <footer><span>非公式ファンツール</span><button data-nav="zip">ツール一式をダウンロード（ZIP）</button></footer>`;
+  window.scrollTo(0,0);
+}
+function clearSlot(sl){
+  if(sl.imgURL)URL.revokeObjectURL(sl.imgURL);
+  sl.name="";sl.secrets=[];sl.imgURL=null;sl.imgEl=null;sl.ocrMsg="";sl.ocrErr=false;
+}
+function chooseMode(m){
+  mode=m;
+  slots.forEach(clearSlot);
+  renderPick();
+}
+
+/* ============ 画面：画像選択 ============ */
+function fileInputsHTML(){
+  return activeIndices().map(function(i){
+    return '<input type="file" accept="image/*" data-file="'+i+'" hidden>';
+  }).join("");
+}
+function renderPick(){
+  screen="pick";scoreAnimToken++;
+  const head='<div class="screen-head"><button class="back-btn" data-nav="home">← 戻る</button>'+
+    '<span class="mode-name">'+(mode==="single"?"単体採点":"親・祖父母採点")+'</span><span></span></div>';
+  const hint='<p class="hint">「モンスター詳細」の伝授タブ、または「秘伝一覧」のスクショを選んでください。</p>';
+  let body;
+  if(mode==="single"){
+    body=head+hint+
+    '<button class="pick-single" data-pick="0" data-drop="0">'+
+      '<span class="ic" aria-hidden="true"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5.5 3 3L17 11l3 3.5"/></svg></span>'+
+      '<span class="lb">画像を選択</span>'+
+      '<span class="sb">タップまたはドラッグ＆ドロップ</span>'+
+    '</button>';
+  }else{
+    const chosen=slots.filter(function(sl){return sl.imgEl;}).length;
+    body=head+hint+
+    '<div class="pick-grid">'+slots.map(function(sl,i){
+      return '<button class="pick-slot'+(sl.imgEl?" filled":"")+'" data-pick="'+i+'" data-drop="'+i+'">'+
+        '<span class="tag">'+slotLabel(i)+'</span>'+
+        (sl.imgURL
+          ? '<img src="'+sl.imgURL+'" alt="'+esc(slotLabel(i))+'のスクリーンショット">'+
+            '<span class="done">✓ 選択済み</span><span class="sb">タップで差し替え</span>'
+          : '<span class="lb">画像を選択</span><span class="sb">タップしてスクショを選ぶ</span>')+
+      '</button>';
+    }).join("")+'</div>'+
+    '<div class="pick-count">'+chosen+' / 3枚</div>'+
+    '<button class="big-btn" data-nav="diagnose" '+(chosen===3?"":"disabled")+'>診断する</button>';
+  }
+  app.innerHTML='<section class="screen center-screen">'+body+
+    '<button class="manual" data-nav="manual">画像なしで手入力する</button>'+
+    '<p class="pick-ocr-status" id="pick-ocr-status" aria-live="polite"></p></section>'+fileInputsHTML();
+  window.scrollTo(0,0);
+  preloadOCR();
+  updatePickOcrStatus();
+}
+
+/* ============ 画面：ローディング ============ */
+function renderLoading(){
+  screen="loading";
+  app.innerHTML=
+  '<section class="screen center-screen" aria-live="polite">'+
+    '<div class="loading-orb"><span class="star" aria-hidden="true">★</span></div>'+
+    '<p class="loading-msg"><span id="loading-msg">秘伝を読み取り中</span><span class="loading-dots"></span></p>'+
+    '<div class="loading-track"><div class="loading-fill" id="loading-fill"></div></div>'+
+    '<p class="loading-sub" id="loading-sub"></p>'+
+  '</section>';
+  window.scrollTo(0,0);
+}
+function setLoading(msg,sub,pct){
+  const m=document.getElementById("loading-msg");
+  const s=document.getElementById("loading-sub");
+  const f=document.getElementById("loading-fill");
+  if(m&&msg)m.textContent=msg;
+  if(s&&sub!==undefined)s.textContent=sub;
+  if(f&&pct!==undefined&&pct!==null)
+    f.style.width=Math.max(6,Math.min(100,pct))+"%";
+}
+async function startDiagnosis(){
+  if(activeIndices().some(function(i){return !slots[i].imgEl;})){
+    toast("画像をすべて選んでください");return;
+  }
+  renderLoading();
+  const started=Date.now();
+  const phrases=mode==="family"
+    ? ["秘伝を読み取り中","星の数を確認中","秘伝の種類を照合中"]
+    : ["秘伝を読み取り中","星の数を確認中","秘伝の種類を照合中"];
+  let pi=0;
+  const cycle=setInterval(function(){
+    pi=(pi+1)%phrases.length;
+    setLoading(phrases[pi]);
+  },1150);
+  try{
+    await performOCRAll(function(text,pct){setLoading(null,text,pct);});
+  }catch(err){
+    activeIndices().forEach(function(i){
+      if(!slots[i].ocrMsg){
+        slots[i].ocrMsg="認識に失敗しました"+ocrErrorReason(err)+
+          "。下の欄から手動で追加・修正してください。";
+        slots[i].ocrErr=true;
+      }
+    });
+  }
+  clearInterval(cycle);
+  setLoading(mode==="family"?"共通秘伝を確認中":"採点中","",92);
+  const elapsed=Date.now()-started;
+  await new Promise(function(r){setTimeout(r,Math.max(650,2300-elapsed));});
+  setLoading("採点中","",100);
+  await new Promise(function(r){setTimeout(r,260);});
+  renderResult(true);
+}
+
+/* ============ 画面：結果 ============ */
+function missingSlots(res){
+  return res.idx.filter(i=>!slots[i].secrets.length);
+}
+function heroHTML(res,animate){
+  const missing=missingSlots(res);
+  if(missing.length){
+    const subject=mode==="family"?missing.map(slotLabel).join("・")+"の":"";
+    return '<section class="missing" id="score-hero" role="status"><strong>'+subject+
+      '秘伝が未入力です</strong><p>画像を選び直すか、下の検索から秘伝を追加すると採点できます。</p></section>';
+  }
+  const names=res.idx.map(function(i){
+    return mode==="family"?slotDisplayName(i):(slots[i].name||"");
+  }).filter(Boolean).join("　×　");
+  let chips="",indiv="";
+  if(mode==="single"){
+    chips='<div class="hero-chips"><span class="hero-chip">大会秘伝 <b>'+res.scores[0].tourCount+'</b> 個</span>'+
+      (res.scores[0].coreMissing
+        ? '<span class="hero-chip">核なし補正 <b>×0.45</b>（素点 '+fmt(res.scores[0].rawTotal)+'点）</span>'
+        : '')+
+      '</div>';
+  }else{
+    const coreMissingCount=res.scores.filter(function(s){return s.coreMissing;}).length;
+    chips='<div class="hero-chips">'+
+      '<span class="hero-chip">共通秘伝Ⅲ <b>'+res.common.list3.length+'</b> 個</span>'+
+      '<span class="hero-chip">共通秘伝Ⅱ <b>'+res.common.list2.length+'</b> 個</span>'+
+      '<span class="hero-chip">共通 <b>'+fmt(res.common.points)+'</b> / 25点</span>'+
+      (coreMissingCount
+        ? '<span class="hero-chip">核なし補正 <b>×0.45</b>：'+coreMissingCount+'体</span>'
+        : '')+
+      '</div>';
+    indiv='<div class="indiv">'+res.idx.map(function(i,k){
+      return '<span>'+esc(slotDisplayName(i))+' <b>'+fmt(res.scores[k].total)+'点</b></span>';
+    }).join("")+'</div>';
+  }
+  const hasAny=res.scores.some(function(s){return s.total>0;});
+  return '<section class="score-hero" id="score-hero">'+
+    '<div class="mode-lb">'+(mode==="single"?"単体採点":"親・祖父母採点")+'</div>'+
+    (names?'<div class="names">'+esc(names)+'</div>':"")+
+    '<div><span class="score-num'+(animate?" pop":"")+'" id="score-num">'+
+      (animate?"0.0":fmt(res.total))+'</span><span class="score-den">/ 100点</span></div>'+
+    '<div><span class="rank">'+(hasAny?rankOf(res.total):"—")+'</span></div>'+
+    chips+indiv+
+  '</section>';
+}
+function evalHTML(res){
+  if(missingSlots(res).length)return '<div id="eval-grid"></div>';
+  const ev=evaluate(res);
+  return '<div class="eval-grid" id="eval-grid">'+
+    '<section class="eval good"><h2>○ 良い点</h2><ul>'+
+      ev.good.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul></section>'+
+    '<section class="eval bad"><h2>△ 改善点</h2><ul>'+
+      ev.bad.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul></section>'+
+  '</div>';
+}
+function commonNamesHTML(res){
+  if(mode!=="family"||(!res.common.list3.length&&!res.common.list2.length))
+    return '<div id="common-zone"></div>';
+  return '<div id="common-zone"><div class="common-names">'+
+    (res.common.list3.length
+      ? "<b>共通秘伝Ⅲ（3体共通）"+res.common.list3.length+"個</b>："+
+        res.common.list3.map(esc).join("、")+"<br>" : "")+
+    (res.common.list2.length
+      ? "<b>共通秘伝Ⅱ（2体共通）"+res.common.list2.length+"個</b>："+
+        res.common.list2.map(esc).join("、") : "")+
+  '</div></div>';
+}
+const QUICK=["四大大会完全制覇","四大大会制覇","モンスターダービー","高貴なる獣族",
+  "六英雄杯・煌","桔梗賞制覇","星統べる六天","傷だらけのプライド"];
+const FREE_CATS=[
+ ["tournament|mid","大会（中堅）"],["tournament|weak","大会（弱い）"],["tournament|fourInd","大会（個別四大）"],
+ ["scenario|allstat","シナリオ"],["scenario|top","シナリオ（最上位級）"],["faction|","陣営"],["ex|","EXトレ"],
+ ["skill|","技"],["aptDist|","距離適性"],["aptTerrain|","地形適性"],["status|","ステータス"],
+ ["noble|","ノーブル"],["boss|","ボスモン"],["noramon|","ノラモン"],["monrui|","モン類"],
+ ["road|","ロード（対象外）"],["other|","その他（0点）"]
+];
+function secretRowHTML(i,s,pts){
+  let ctrl="";
+  if(s.cat==="noble"||s.cat==="road"){
+    ctrl='<span class="stepper"><span class="y">黄☆</span>'+
+      '<button data-act="y-" data-slot="'+i+'" data-id="'+s.id+'" aria-label="黄色を減らす">−</button><span>'+s.yellow+'</span>'+
+      '<button data-act="y+" data-slot="'+i+'" data-id="'+s.id+'" aria-label="黄色を増やす">＋</button></span>'+
+      '<span class="stepper"><span class="p">ピンク☆</span>'+
+      '<button data-act="p-" data-slot="'+i+'" data-id="'+s.id+'" aria-label="ピンクを減らす">−</button><span>'+s.pink+'</span>'+
+      '<button data-act="p+" data-slot="'+i+'" data-id="'+s.id+'" aria-label="ピンクを増やす">＋</button></span>'+
+      '<span class="badge">☆'+(s.yellow+s.pink*2)+'</span>';
+  }else{
+    ctrl='<span class="stars">'+[1,2,3].map(function(n){
+      return '<button data-act="star" data-slot="'+i+'" data-id="'+s.id+'" data-star="'+n+'" class="'+
+        (n<=s.star?"on":"")+'" aria-label="★'+n+'">★</button>';
+    }).join("")+'</span>';
+  }
+  const badge=(CAT_LABEL[s.cat]||s.cat)+(s.tier&&TIER_LABEL[s.tier]?"・"+TIER_LABEL[s.tier]:"");
+  const candHtml=(s.candidates&&s.candidates.length>1)?
+    '<span class="cands"><span class="cands-lb">候補：</span>'+s.candidates.map(function(n){
+      return '<button data-act="cand" data-slot="'+i+'" data-id="'+s.id+'" data-name="'+esc(n)+'"'+
+        (n===s.name?' class="on"':"")+'>'+esc(n)+'</button>';
+    }).join("")+'</span>':"";
+  return '<div class="sec'+(s.needCheck?" warn-row":"")+'">'+
+    '<input class="nm" type="text" list="dict-list" value="'+esc(s.name)+'" '+
+      'data-rename="'+i+'" data-id="'+s.id+'" aria-label="秘伝名（検索して修正）">'+
+    '<span class="badge">'+esc(badge)+'</span>'+
+    (s.needCheck?'<span class="badge warn">要確認</span>':"")+ctrl+
+    '<span class="pts" data-pts-for="'+s.id+'">'+(pts>0?"+"+fmtPts(pts):"0")+'点</span>'+
+    '<button class="del" data-act="del" data-slot="'+i+'" data-id="'+s.id+'" aria-label="削除">✕</button>'+
+    candHtml+'</div>';
+}
+function slotPanelHTML(i,sc){
+  const sl=slots[i];
+  const rows=sl.secrets.map(function(s){return secretRowHTML(i,s,sc.detail[s.id]||0);}).join("");
+  return '<section class="slot-panel">'+
+    '<div class="slot-head"><span class="slot-tag">'+slotLabel(i)+'</span>'+
+      (sl.imgURL?'<img src="'+sl.imgURL+'" alt="">':"")+
+      '<input type="text" data-monster-name="'+i+'" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
+      '<span class="slot-score" data-slot-score="'+i+'">'+(sl.secrets.length?fmt(sc.total)+
+        '<small> / 100点・大会秘伝'+sc.tourCount+'個</small>':'未入力')+'</span></div>'+
+    (sl.ocrMsg && !(sl.ocrErr && sl.secrets.length)?'<p class="ocr-msg'+(sl.ocrErr?" err":"")+'">'+esc(sl.ocrMsg)+'</p>':"")+
+    '<div class="secret-list">'+
+      (rows||'<div class="empty">下の検索または候補ボタンから秘伝を追加してください。</div>')+
+    '</div>'+
+    '<div class="addbox"><div class="addrow">'+
+      '<input type="text" data-addname="'+i+'" list="dict-list" placeholder="秘伝名を検索・入力して追加">'+
+      '<select data-addcat="'+i+'" aria-label="辞書にない秘伝のカテゴリ">'+
+        FREE_CATS.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>';}).join("")+'</select>'+
+      '<select data-addstar="'+i+'" aria-label="星数">'+
+        '<option value="1">★1</option><option value="2">★2</option><option value="3">★3</option></select>'+
+      '<button class="small-btn primary" data-act="add" data-slot="'+i+'">追加</button>'+
+    '</div><div class="quick">'+QUICK.map(function(q){
+      return '<button data-act="quick" data-slot="'+i+'" data-name="'+esc(q)+'">＋'+esc(q)+'</button>';
+    }).join("")+'</div></div>'+
+  '</section>';
+}
+function criteriaHTML(){
+  const tpl=document.getElementById("criteria-template");
+  return '<details class="panel" id="criteria"'+(criteriaOpen?" open":"")+'>'+
+    '<summary>採点基準・設定</summary><div class="body">'+
+    '<div class="setting"><label for="penalty" style="font-weight:700">発動阻害ペナルティ</label>'+
+    '<input type="range" id="penalty" min="0" max="200" step="10" value="'+Math.round(penalty*100)+'">'+
+    '<span class="val" id="penalty-val">'+Math.round(penalty*100)+'%</span></div>'+
+    '<p class="note">個別四大・中堅・弱い大会秘伝は★が多いほど発動枠を圧迫する仮定で減点します（初期値100%）。0%にすると★数で下がらなくなります。</p>'+
+    (tpl?tpl.innerHTML:"")+
+    '</div></details>';
+}
+function renderResult(animate){
+  screen="result";
+  const res=computeResult();
+  const scrollY=window.scrollY;
+  app.innerHTML=
+  '<section class="screen">'+
+    '<div class="result-top">'+
+      '<button class="back-btn" data-nav="home">← 最初から</button>'+
+      '<span class="acts">'+
+        '<button class="small-btn" data-nav="pick">画像を選び直す</button>'+
+        '<button class="small-btn primary" data-nav="export">結果画像を保存</button>'+
+      '</span></div>'+
+    heroHTML(res,animate)+
+    evalHTML(res)+
+    commonNamesHTML(res)+
+    '<div class="ocr-zone"><h2>'+(slots.some(sl=>sl.imgEl)?'読み取り結果':'秘伝の入力')+'</h2>'+
+      '<p class="note">秘伝名や星の数を確認してください。秘伝の追加・修正はすぐに採点に反映されます。</p>'+
+      res.idx.map(function(i,k){return slotPanelHTML(i,res.scores[k]);}).join("")+
+    '</div>'+
+    criteriaHTML()+
+  '</section>';
+  const det=document.getElementById("criteria");
+  if(det)det.addEventListener("toggle",function(){criteriaOpen=det.open;});
+  if(animate){
+    window.scrollTo(0,0);
+    animateScore(res.total);
+  }else{
+    window.scrollTo(0,scrollY);
+  }
+}
+function animateScore(total){
+  const token=++scoreAnimToken;
+  const el=document.getElementById("score-num");
+  if(!el)return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    el.textContent=fmt(total);return;
+  }
+  const dur=950,start=performance.now();
+  function frame(now){
+    if(token!==scoreAnimToken)return;
+    const t=Math.min(1,(now-start)/dur);
+    const eased=1-Math.pow(1-t,3);
+    el.textContent=fmt(total*eased);
+    if(t<1)requestAnimationFrame(frame);
+    else el.textContent=fmt(total);
+  }
+  requestAnimationFrame(frame);
+}
+/* 修正のたびに点数・評価・共通数だけ差し替える（入力欄や折りたたみを壊さない） */
+function updateDynamic(){
+  if(screen!=="result")return;
+  scoreAnimToken++;
+  const res=computeResult();
+  const hero=document.getElementById("score-hero");
+  if(hero)hero.outerHTML=heroHTML(res,false);
+  const ev=document.getElementById("eval-grid");
+  if(ev)ev.outerHTML=evalHTML(res);
+  const cz=document.getElementById("common-zone");
+  if(cz)cz.outerHTML=commonNamesHTML(res);
+  res.idx.forEach(function(i,k){
+    const sc=res.scores[k];
+    const ss=document.querySelector('[data-slot-score="'+i+'"]');
+    if(ss && slots[i].secrets.length)ss.innerHTML=fmt(sc.total)+'<small> / 100点・大会秘伝'+sc.tourCount+'個</small>';
+    slots[i].secrets.forEach(function(s){
+      const p=document.querySelector('[data-pts-for="'+s.id+'"]');
+      if(p){const v=sc.detail[s.id]||0;p.textContent=(v>0?"+"+fmtPts(v):"0")+"点";}
+    });
+  });
+}
+
+/* ============ 排他ルールつき追加・修正 ============ */
+const FOUR_COUNTERPART={"四大大会完全制覇":"四大大会制覇","四大大会制覇":"四大大会完全制覇"};
+function removeExclusiveConflicts(sl,incoming,keepId){
+  const counterpart=FOUR_COUNTERPART[incoming.name];
+  const removed=[];
+  sl.secrets=sl.secrets.filter(function(s){
+    if(keepId!==undefined&&s.id===keepId)return true;
+    let conflict=false;
+    if(counterpart&&s.name===counterpart)conflict=true;
+    if((incoming.cat==="scenario"||incoming.cat==="faction")&&
+       (s.cat==="scenario"||s.cat==="faction")&&s.name!==incoming.name)conflict=true;
+    if(isApt(incoming)&&isApt(s)&&s.name!==incoming.name)conflict=true;
+    if(conflict)removed.push(s.name);
+    return !conflict;
+  });
+  return removed;
+}
+function toastReplaced(removed,incoming){
+  if(!removed.length)return;
+  const reason=(incoming.cat==="scenario"||incoming.cat==="faction")
+    ?"シナリオ秘伝と陣営秘伝は共存できず、合わせて1つまで"
+    :isApt(incoming)?"距離適性と地形適性は共存できず、適性は1つまで"
+    :"どちらか一方のみ";
+  toast(removed.join("、")+"を外して"+incoming.name+"に差し替えました（"+reason+"）");
+}
+function addSecret(i,secret){
+  const sl=slots[i];
+  if(sl.secrets.some(function(s){return s.name===secret.name;})){
+    toast("すでに入っています");return false;
+  }
+  const removed=removeExclusiveConflicts(sl,secret);
+  sl.secrets.push(secret);
+  renderResult(false);
+  toastReplaced(removed,secret);
+  return true;
+}
+function findSecret(i,id){return slots[i].secrets.find(function(s){return s.id===id;});}
+
+/* ============ 画像の読み込み ============ */
+function loadImageFile(i,file){
+  const sl=slots[i];
+  if(sl.imgURL)URL.revokeObjectURL(sl.imgURL);
+  sl.imgEl=null;
+  sl.imgURL=URL.createObjectURL(file);
+  sl.secrets=[];sl.name="";sl.ocrMsg="";sl.ocrErr=false;
+  if(mode==="single")renderLoading();
+  const img=new Image();
+  img.onload=function(){
+    if(img.src!==sl.imgURL)return;
+    sl.imgEl=img;
+    if(mode==="single")startDiagnosis();
+    else renderPick();
+  };
+  img.onerror=function(){
+    if(img.src!==sl.imgURL)return;
+    clearSlot(sl);
+    toast("画像を読み込めませんでした。別の画像を選んでください");
+    renderPick();
+  };
+  img.src=sl.imgURL;
+}
+
+/* ============ イベント ============ */
+app.addEventListener("click",function(e){
+  const modeBtn=e.target.closest("button[data-mode]");
+  if(modeBtn){chooseMode(modeBtn.dataset.mode);return;}
+  const nav=e.target.closest("button[data-nav]");
+  if(nav){
+    const to=nav.dataset.nav;
+    if(to==="home")renderHome();
+    else if(to==="pick")renderPick();
+    else if(to==="manual"){
+      slots.forEach(clearSlot);
+      renderResult(false);
+      window.scrollTo(0,0);
+    }
+    else if(to==="diagnose")startDiagnosis();
+    else if(to==="export")exportResultImage();
+    else if(to==="zip")downloadToolZip(nav);
+    return;
+  }
+  const pick=e.target.closest("button[data-pick]");
+  if(pick){
+    const input=document.querySelector('input[data-file="'+pick.dataset.pick+'"]');
+    if(input)input.click();
+    return;
+  }
+  const btn=e.target.closest("button[data-act]");
+  if(!btn)return;
+  const i=+btn.dataset.slot,act=btn.dataset.act,sl=slots[i];
+  if(act==="quick"){
+    const name=btn.dataset.name,d=DICT_MAP[name];
+    addSecret(i,mkSecret(name,1,d&&d.cat==="noble"?{yellow:1}:{}));
+    return;
+  }
+  if(act==="add"){
+    const nameInput=document.querySelector('input[data-addname="'+i+'"]');
+    const name=nameInput.value.trim();
+    if(!name){toast("秘伝名を入力してください");return;}
+    const star=+document.querySelector('select[data-addstar="'+i+'"]').value;
+    const d=DICT_MAP[name];
+    let secret;
+    if(d){
+      secret=mkSecret(name,star,(d.cat==="noble"||d.cat==="road")?{yellow:star}:{});
+    }else{
+      const parts=document.querySelector('select[data-addcat="'+i+'"]').value.split("|");
+      secret=mkSecret(name,star,{cat:parts[0],tier:parts[1]||"",
+        yellow:(parts[0]==="noble"||parts[0]==="road")?star:0});
+    }
+    addSecret(i,secret);
+    return;
+  }
+  const s=findSecret(i,+btn.dataset.id);
+  if(!s)return;
+  if(act==="cand"){
+    const d=DICT_MAP[btn.dataset.name];
+    if(!d)return;
+    if(sl.secrets.some(function(x){return x!==s&&x.name===d.name;})){
+      toast("すでに入っています");renderResult(false);return;
+    }
+    s.name=d.name;s.cat=d.cat;s.tier=d.tier;
+    s.needCheck=false;s.candidates=[];
+    if((d.cat==="noble"||d.cat==="road")&&s.yellow+s.pink===0)s.yellow=s.star;
+    const removed=removeExclusiveConflicts(sl,s,s.id);
+    renderResult(false);
+    toastReplaced(removed,s);
+    return;
+  }
+  if(act==="del")sl.secrets=sl.secrets.filter(function(x){return x.id!==s.id;});
+  else if(act==="star")s.star=+btn.dataset.star;
+  else if(act==="y+")s.yellow=Math.min(9,s.yellow+1);
+  else if(act==="y-")s.yellow=Math.max(0,s.yellow-1);
+  else if(act==="p+")s.pink=Math.min(9,s.pink+1);
+  else if(act==="p-")s.pink=Math.max(0,s.pink-1);
+  if(act!=="del")s.needCheck=false;
+  renderResult(false);
+});
+app.addEventListener("change",function(e){
+  const t=e.target;
+  if(t.dataset&&t.dataset.file!==undefined&&t.files&&t.files[0]){
+    loadImageFile(+t.dataset.file,t.files[0]);
+    return;
+  }
+  if(t.dataset&&t.dataset.rename!==undefined){
+    const i=+t.dataset.rename,sl=slots[i];
+    const s=findSecret(i,+t.dataset.id);
+    if(!s)return;
+    const name=t.value.trim();
+    if(!name||name===s.name){renderResult(false);return;}
+    if(sl.secrets.some(function(x){return x!==s&&x.name===name;})){
+      toast("すでに入っています");renderResult(false);return;
+    }
+    const d=DICT_MAP[name];
+    s.name=name;
+    if(d){
+      s.cat=d.cat;s.tier=d.tier;
+      if((d.cat==="noble"||d.cat==="road")&&s.yellow+s.pink===0)s.yellow=s.star;
+    }
+    /* 辞書にない名前は、カードの色から推定したカテゴリをそのまま使う */
+    s.needCheck=false;s.candidates=[];
+    const removed=removeExclusiveConflicts(sl,s,s.id);
+    renderResult(false);
+    toastReplaced(removed,s);
+  }
+});
+app.addEventListener("input",function(e){
+  const t=e.target;
+  if(t.id==="penalty"){
+    penalty=+t.value/100;
+    const v=document.getElementById("penalty-val");
+    if(v)v.textContent=t.value+"%";
+    updateDynamic();
+    return;
+  }
+  if(t.dataset&&t.dataset.monsterName!==undefined){
+    slots[+t.dataset.monsterName].name=t.value;
+    updateDynamic();
+  }
+});
+app.addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&e.target.dataset&&
+     (e.target.dataset.rename!==undefined||e.target.dataset.monsterName!==undefined)){
+    e.target.blur();
+  }
+  if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.addname!==undefined){
+    const btn=document.querySelector('button[data-act="add"][data-slot="'+e.target.dataset.addname+'"]');
+    if(btn)btn.click();
+  }
+});
+app.addEventListener("dragover",function(e){
+  const d=e.target.closest("[data-drop]");
+  if(d){e.preventDefault();d.classList.add("drag");}
+});
+app.addEventListener("dragleave",function(e){
+  const d=e.target.closest("[data-drop]");
+  if(d)d.classList.remove("drag");
+});
+app.addEventListener("drop",function(e){
+  const d=e.target.closest("[data-drop]");
+  if(!d)return;
+  e.preventDefault();d.classList.remove("drag");
+  const f=e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f)loadImageFile(+d.dataset.drop,f);
+});
+
+</script>
+<script>
+"use strict";
+/* ============ スクショ認識（カード単位OCR） ============
+画面全体をOCRせず、まず秘伝カードを1枚ずつ検出し、カードごとに
+秘伝名だけを切り取って二値化→OCR→カテゴリ内辞書照合する。
+星はカード下部の3位置を色で判定する。「伝授元」セクションは除外する。
+診断フローでは全枠をまとめて認識し、失敗した枠も結果画面で手動修正できる。 */
+/* OCR一式（本体・worker・wasm core・日本語データ）は外部CDNではなく
+   artifact内の assets/ocr/ に同梱し、同一オリジンから読み込む。
+   公開共有版ではBlob worker経由のCDN読み込みがCSP等で止まるため、
+   workerBlobURL:false で同一オリジンのworkerを直接起動する。
+   言語データは既定と同じ jpn 4.0.0_best_int（gzip展開済みで同梱）。 */
+let tesseractLoading=null;
+let ocrWorkerPromise=null;
+let ocrState="idle"; // idle / loading / ready / error
+let ocrStageText="";
+function withTimeout(promise,ms,label,onLate){
+  return new Promise(function(resolve,reject){
+    let settled=false;
+    const timer=setTimeout(function(){
+      if(settled)return;settled=true;
+      reject(new Error(label+"がタイムアウトしました（"+Math.round(ms/1000)+"秒）"));
+    },ms);
+    Promise.resolve(promise).then(function(v){
+      if(settled){if(onLate)onLate(v);return;}
+      settled=true;clearTimeout(timer);resolve(v);
+    },function(err){
+      if(settled)return;
+      settled=true;clearTimeout(timer);reject(err);
+    });
+  });
+}
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  if(tesseractLoading)return tesseractLoading;
+  const p=new Promise(function(resolve,reject){
+    const sc=document.createElement("script");
+    sc.src="assets/ocr/tesseract.min.js";
+    sc.onload=function(){
+      if(window.Tesseract)resolve();
+      else reject(new Error("OCRライブラリを読み込めませんでした"));
+    };
+    sc.onerror=function(){reject(new Error("OCRライブラリを読み込めませんでした"));};
+    document.head.appendChild(sc);
+  });
+  tesseractLoading=withTimeout(p,20000,"OCRライブラリの読み込み");
+  tesseractLoading.catch(function(){tesseractLoading=null;});
+  return tesseractLoading;
+}
+const OCR_STAGE_LABEL={
+  "loading tesseract core":"OCRエンジンを読み込んでいます",
+  "initializing tesseract":"OCRエンジンを初期化しています",
+  "loading language traineddata":"日本語データを読み込んでいます",
+  "initializing api":"OCRエンジンを初期化しています",
+  "recognizing text":"秘伝を読み取っています"
+};
+function setOcrStage(text,onStage){
+  ocrStageText=text;
+  if(onStage)onStage(text);
+  updatePickOcrStatus();
+}
+function ensureOCRWorker(onStage){
+  if(ocrWorkerPromise)return ocrWorkerPromise;
+  ocrState="loading";
+  const p=(async function(){
+    setOcrStage("OCRライブラリを読み込んでいます",onStage);
+    await loadTesseract();
+    setOcrStage("OCRエンジンを初期化しています",onStage);
+    const worker=await withTimeout(Tesseract.createWorker("jpn",1,{
+      workerPath:"assets/ocr/worker.min.js",
+      corePath:"assets/ocr",
+      langPath:"assets/ocr",
+      gzip:false,
+      cacheMethod:"none",
+      workerBlobURL:false,
+      logger:function(m){
+        const label=OCR_STAGE_LABEL[m&&m.status];
+        if(label)setOcrStage(label,onStage);
+      },
+      errorHandler:function(){}
+    }),60000,"OCRエンジンの初期化",function(w){
+      if(w&&w.terminate)w.terminate().catch(function(){});
+    });
+    ocrState="ready";ocrStageText="";
+    updatePickOcrStatus();
+    return worker;
+  })();
+  ocrWorkerPromise=p;
+  p.catch(function(){
+    ocrState="error";ocrStageText="";
+    if(ocrWorkerPromise===p)ocrWorkerPromise=null;
+    updatePickOcrStatus();
+  });
+  return p;
+}
+function discardOCRWorker(){
+  const p=ocrWorkerPromise;
+  ocrWorkerPromise=null;
+  if(ocrState==="ready")ocrState="idle";
+  if(p)p.then(function(w){return w.terminate();}).catch(function(){});
+}
+/* トップ／画像選択の時点で初期化を先行開始し、失敗を早めに検出する */
+function preloadOCR(){
+  ensureOCRWorker(null).catch(function(){});
+}
+function updatePickOcrStatus(){
+  const el=document.getElementById("pick-ocr-status");
+  if(!el)return;
+  el.textContent=
+    ocrState==="ready"?"✓ OCR準備完了":
+    ocrState==="error"?"OCRの初期化に失敗しました。診断時に自動で再試行します。":
+    ocrState==="loading"?(ocrStageText||"OCRを準備しています")+"…":"";
+}
+/* カード認識にもタイムアウトを付け、無限ローディングにしない */
+function timedWorker(worker){
+  return {
+    setParameters:function(params){
+      return withTimeout(worker.setParameters(params),15000,"OCR設定の反映");
+    },
+    recognize:function(img){
+      return withTimeout(worker.recognize(img),30000,"カードの読み取り");
+    }
+  };
+}
+function ocrErrorReason(err){
+  const msg=err&&err.message?String(err.message):"";
+  return msg?"（"+msg+"）":"";
+}
+function imagePixels(img){
+  const cv=document.createElement("canvas");
+  cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+  const ctx=cv.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,0,0);
+  return ctx.getImageData(0,0,cv.width,cv.height);
+}
+function bitmapCanvas(bmp){
+  const cv=document.createElement("canvas");
+  cv.width=bmp.width;cv.height=bmp.height;
+  const ctx=cv.getContext("2d");
+  ctx.putImageData(new ImageData(bmp.data,bmp.width,bmp.height),0,0);
+  return cv;
+}
+async function performOCRAll(onProgress){
+  const idx=activeIndices();
+  const jobs=[];
+  idx.forEach(function(i){
+    const sl=slots[i];
+    sl.ocrMsg="";sl.ocrErr=false;
+    try{
+      const px=imagePixels(sl.imgEl);
+      const det=detectCards(px.data,px.width,px.height);
+      jobs.push({i:i,px:px,det:det});
+    }catch(err){
+      jobs.push({i:i,px:null,det:{cards:[],excludedSource:false,targetBar:null}});
+    }
+  });
+  const totalCards=jobs.reduce(function(a,j){return a+j.det.cards.length;},0);
+  let doneCards=0;
+  const report=function(text){
+    if(onProgress)onProgress(text,totalCards?8+82*(doneCards/totalCards):50);
+  };
+  jobs.forEach(function(j){
+    if(!j.det.cards.length){
+      slots[j.i].secrets=[];
+      slots[j.i].ocrMsg="秘伝カードを検出できませんでした。モンスター詳細（伝授タブ）／秘伝一覧のスクショか確認するか、下の検索から手動で追加してください。";
+      slots[j.i].ocrErr=true;
+    }
+  });
+  if(!totalCards){report("");return;}
+  let worker;
+  try{
+    worker=await ensureOCRWorker(function(text){report(text);});
+  }catch(err){
+    jobs.forEach(function(job){
+      if(!job.det.cards.length)return;
+      slots[job.i].secrets=[];
+      slots[job.i].ocrMsg="OCRを初期化できませんでした"+ocrErrorReason(err)+
+        "。下の検索から手動で追加してください。";
+      slots[job.i].ocrErr=true;
+    });
+    return;
+  }
+  report(mode==="family"?"3体分の秘伝を読み取っています":"秘伝を読み取っています");
+  const tw=timedWorker(worker);
+  for(let ji=0;ji<jobs.length;ji++){
+    const job=jobs[ji];
+    if(!job.det.cards.length)continue;
+    const sl=slots[job.i];
+    const label=mode==="family"?slotLabel(job.i)+"：":"";
+    try{
+      const results=await recognizeCards(
+        tw,job.px.data,job.px.width,job.px.height,job.det.cards,
+        function(done,total){
+          doneCards++;
+          report(label+done+" / "+total+"枚を読み取りました");
+        },bitmapCanvas);
+      sl.secrets=results.map(function(r){
+        return mkSecret(r.name,r.star,{cat:r.cat,tier:r.tier,yellow:r.yellow,pink:r.pink,
+          needCheck:r.needCheck,candidates:r.candidates});
+      });
+      if(!sl.name&&job.det.targetBar){
+        const nm=await recognizeBarName(
+          tw,job.px.data,job.px.width,job.px.height,job.det.targetBar,bitmapCanvas);
+        if(nm)sl.name=nm;
+      }
+      const warn=sl.secrets.filter(function(s){return s.needCheck;}).length;
+      const unknown=sl.secrets.filter(function(s){return s.name.indexOf("未認識")===0;}).length;
+      sl.ocrMsg="カード"+job.det.cards.length+"枚を検出し、"+sl.secrets.length+"件を認識しました。"+
+        (job.det.excludedSource?"伝授元セクションは除外しました。":"")+
+        (unknown?"未認識"+unknown+"件は候補から選ぶか、名前を検索して直してください。":"")+
+        (warn?"「要確認」"+warn+"件と星数を必ず確認・修正してください。":"星数を必ず確認してください。");
+      sl.ocrErr=false;
+    }catch(err){
+      // 認識途中の失敗・タイムアウト：workerを破棄し、手動入力へ進める
+      discardOCRWorker();
+      for(let k=ji;k<jobs.length;k++){
+        if(!jobs[k].det.cards.length)continue;
+        slots[jobs[k].i].secrets=[];
+        slots[jobs[k].i].ocrMsg="秘伝の読み取りに失敗しました"+ocrErrorReason(err)+
+          "。下の検索から手動で追加・修正してください。";
+        slots[jobs[k].i].ocrErr=true;
+      }
+      break;
+    }
+  }
+  // workerは次回診断のために保持する（初期化のやり直しを避ける）
+}
+
+/*OCR-CORE-START*/
+/* ---- ここから下はDOMに依存しない純粋関数（ピクセル配列→認識結果） ---- */
+function normOCRText(s){
+return String(s||"").replace(/[\s　]/g,"")
+.replace(/\(/g,"（").replace(/\)/g,"）").replace(/[・･]/g,"・")
+.replace(/[|_'"^`=~<>\\\/\[\]{}「」『』:;：；,.。、!！?？*+]/g,"")
+.replace(/M1/g,"M-1").replace(/Ｍ/g,"M");
+}
+function levenshtein(a,b){
+const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+let prev=[],cur=[];
+for(let j=0;j<=n;j++)prev[j]=j;
+for(let i=1;i<=m;i++){cur[0]=i;
+for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+const t=prev;prev=cur;cur=t;}
+return prev[n];
+}
+// OCR文字列と辞書名の一致度：編集距離＋文字bigram＋文字カバー率
+function nameScore(text,name){
+const t=normOCRText(text),n=normOCRText(name);
+if(!t||!n)return 0;
+if(t===n)return 1;
+const lev=1-levenshtein(t,n)/Math.max(t.length,n.length);
+function bigrams(s){const r={};for(let i=0;i+1<s.length;i++)r[s.slice(i,i+2)]=(r[s.slice(i,i+2)]||0)+1;return r;}
+const bt=bigrams(t),bn=bigrams(n);let inter=0,tot=0;
+Object.keys(bn).forEach(function(k){tot+=bn[k];inter+=Math.min(bn[k],bt[k]||0);});
+Object.keys(bt).forEach(function(k){tot+=bt[k];});
+const dice=tot?2*inter/tot:0;
+const pool={};for(const ch of t)pool[ch]=(pool[ch]||0)+1;
+let covered=0;for(const ch of n){if(pool[ch]>0){covered++;pool[ch]--;}}
+const recall=covered/n.length;
+return 0.55*Math.max(0,lev)+0.30*dice+0.15*recall;
+}
+// 複数バリエーションのOCR結果を集約して候補を順位付けする
+function rankCandidates(texts,pool){
+const ranked=pool.map(function(d){
+const scores=texts.map(function(t){
+let best=nameScore(t,d.name);
+(d.aliases||[]).forEach(function(a){best=Math.max(best,nameScore(t,a));});
+return best;
+}).sort(function(a,b){return b-a;});
+const agg=(scores[0]||0)+0.35*(scores[1]||0)+0.15*(scores[2]||0);
+return {entry:d,agg:agg,best:scores[0]||0};
+}).sort(function(a,b){return b.agg-a.agg||b.best-a.best;});
+return ranked;
+}
+const CARD_POOLS={
+status:function(d){return d.cat==="status";},
+apt:function(d){return d.cat==="aptDist"||d.cat==="aptTerrain";},
+skill:function(d){return d.cat==="skill";},
+noble:function(d){return d.cat==="noble";},
+monrui:function(d){return d.cat==="monrui";},
+noramon:function(d){return d.cat==="noramon";},
+boss:function(d){return d.cat==="boss";},
+road:function(d){return d.cat==="road";},
+faction:function(d){return d.cat==="faction";},
+white:function(d){return d.cat==="tournament"||d.cat==="scenario"||d.cat==="faction"||d.cat==="ex";},
+unknown:function(){return true;}
+};
+const CARD_CAT_LABEL={status:"ステータス",apt:"適性",skill:"技",noble:"ノーブル",monrui:"モン類",
+noramon:"ノラモン",boss:"ボスモン",road:"ロード",faction:"陣営",white:"白秘伝",unknown:"秘伝"};
+const CARD_DEFAULT={status:["status",""],apt:["aptDist",""],skill:["skill",""],noble:["noble",""],
+monrui:["monrui",""],noramon:["noramon",""],boss:["boss",""],road:["road",""],
+faction:["faction",""],white:["tournament","weak"],unknown:["other",""]};
+
+function detectBrownBars(data,w,h){
+const stepX=Math.max(2,Math.round(w/300)),stepY=h>1200?2:1;
+const bars=[];let runStart=-1;
+for(let y=0;y<h;y+=stepY){
+let brown=0,total=0;
+for(let x=0;x<w;x+=stepX){
+const p=(y*w+x)*4;total++;
+const r=data[p],g=data[p+1],b=data[p+2];
+if(r>=45&&r<=145&&g>=22&&g<=100&&b<=75&&r>g&&g>=b&&(r-b)>=25)brown++;
+}
+const isBar=brown/total>0.42;
+if(isBar&&runStart<0)runStart=y;
+if((!isBar||y+stepY>=h)&&runStart>=0){
+const y0=runStart,y1=y;
+if(y1-y0>=h*0.010&&y1-y0<=h*0.030&&y0>h*0.04&&y1<h*0.97)bars.push({y0:y0,y1:y1});
+runStart=-1;
+}
+}
+return bars;
+}
+// カード背景色からカテゴリを推定する
+function classifyCard(data,w,card){
+let sr=0,sg=0,sb=0,n=0;
+for(let y=card.y0+8;y<card.y1-28;y+=3){
+for(let x=card.x0+8;x<card.x1-8;x+=3){
+const p=(y*w+x)*4,r=data[p],g=data[p+1],b=data[p+2];
+if(r+g+b<300)continue; // 秘伝名の濃い文字を除く
+sr+=r;sg+=g;sb+=b;n++;
+}
+}
+if(!n)return "unknown";
+const r=sr/n,g=sg/n,b=sb/n,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+if(mx-mn<30)return "white"; // 白/灰：大会・シナリオ・陣営・EX
+if(b>r&&b>g&&r<175&&mx-mn>70)return "noble"; // 濃い青
+if(b>r&&r>g&&g<r-15)return "monrui"; // 紫
+if(b>g&&b>r)return "status"; // 薄青
+if(g>b&&b>r&&r<195)return "faction"; // ミント緑（陣営）
+if(g>r&&g>b)return "apt"; // 薄緑（適性）
+if(r>g+90&&Math.abs(g-b)<45)return "road"; // 赤
+if(r-b>125&&g-b>95)return "boss"; // 橙
+if(r>g+35&&Math.abs(g-b)<40)return "skill"; // 薄ピンク
+if(r>235&&g>215&&b>140&&b<215)return "noramon"; // 薄黄
+return "unknown";
+}
+// カード下部の星3位置を個別に色判定する（黄/ピンク/灰）
+function detectStars(data,w,h,card){
+const cw=card.x1-card.x0,ch=card.y1-card.y0;
+const cx=(card.x0+card.x1)/2,cy=card.y1-0.13*ch,sp=0.125*cw;
+const rad=Math.max(5,Math.round(0.042*cw));
+const out=[];
+for(let k=-1;k<=1;k++){
+const sx=Math.round(cx+k*sp),sy=Math.round(cy);
+const cnt={yellow:0,pink:0,gray:0};
+for(let y=sy-rad;y<=sy+rad;y++){
+for(let x=sx-rad;x<=sx+rad;x++){
+if(x<0||y<0||x>=w||y>=h)continue;
+if((x-sx)*(x-sx)+(y-sy)*(y-sy)>rad*rad)continue;
+const p=(y*w+x)*4,r=data[p],g=data[p+1],b=data[p+2];
+if(r>215&&g>145&&g<235&&b<105&&(r-b)>130)cnt.yellow++;
+else if(r>215&&g>70&&g<185&&b>115&&b<225&&(r-g)>60)cnt.pink++;
+else if(Math.abs(r-g)<28&&Math.abs(g-b)<28&&r>120&&r<225)cnt.gray++;
+}
+}
+let best="gray",bestN=-1;
+["yellow","pink","gray"].forEach(function(t){if(cnt[t]>bestN){bestN=cnt[t];best=t;}});
+out.push(bestN>rad*rad*0.5?best:"unknown");
+}
+return out;
+}
+// 秘伝カードを検出する：クリーム色パネル上の非クリーム連結成分から
+// カードらしい矩形を拾い、伝授元セクション（最後の茶色バーより下）を除く
+function detectCards(data,w,h){
+const step=w>900?3:(w>600?2:1);
+const W=Math.floor(w/step),H=Math.floor(h/step);
+const mask=new Uint8Array(W*H);
+for(let j=0;j<H;j++){
+for(let i=0;i<W;i++){
+const p=((j*step)*w+(i*step))*4;
+const r=data[p],g=data[p+1],b=data[p+2];
+const cream=r>238&&g>232&&b>185&&b<238&&(r-b)>15&&(r-b)<65;
+mask[j*W+i]=cream?0:1;
+}
+}
+const seen=new Uint8Array(W*H);
+const comps=[];
+const stack=[];
+for(let j=0;j<H;j++){
+for(let i=0;i<W;i++){
+const idx=j*W+i;
+if(!mask[idx]||seen[idx])continue;
+let x0=i,x1=i,y0=j,y1=j,n=0;
+stack.length=0;stack.push(idx);seen[idx]=1;
+while(stack.length){
+const cur=stack.pop(),x=cur%W,y=(cur/W)|0;
+n++;
+if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+if(x>0&&mask[cur-1]&&!seen[cur-1]){seen[cur-1]=1;stack.push(cur-1);}
+if(x<W-1&&mask[cur+1]&&!seen[cur+1]){seen[cur+1]=1;stack.push(cur+1);}
+if(y>0&&mask[cur-W]&&!seen[cur-W]){seen[cur-W]=1;stack.push(cur-W);}
+if(y<H-1&&mask[cur+W]&&!seen[cur+W]){seen[cur+W]=1;stack.push(cur+W);}
+}
+comps.push({n:n,x0:x0*step,y0:y0*step,x1:(x1+1)*step,y1:(y1+1)*step});
+}
+}
+let cands=comps.filter(function(c){
+const cw=c.x1-c.x0,ch=c.y1-c.y0;
+const fill=c.n*step*step/(cw*ch);
+c.fill=fill;
+return cw>w*0.20&&cw<w*0.32&&ch>cw*0.30&&ch<cw*0.50&&fill>=0.45;
+});
+if(!cands.length)return {cards:[],excludedSource:false,targetBar:null};
+// 支配的なカード幅に揃える（タブボタン等の小さい矩形を除く）
+const widths=cands.map(function(c){return c.x1-c.x0;}).sort(function(a,b){return a-b;});
+const medianW=widths[Math.floor(widths.length/2)];
+cands=cands.filter(function(c){
+const cw=c.x1-c.x0;
+return cw>=medianW*0.88&&cw<=medianW*1.12;
+});
+// 伝授元セクションの除外：カードが3枚以上ある側の最後の茶色バーより下を切る
+const bars=detectBrownBars(data,w,h);
+let yCut=h,excludedSource=false,targetBar=null;
+for(let bi=bars.length-1;bi>=0;bi--){
+const bar=bars[bi];
+const above=cands.filter(function(c){return c.y1<=bar.y0+4;}).length;
+const below=cands.filter(function(c){return c.y0>=bar.y1-4;}).length;
+if(above>=3&&(below>0||bar.y0>h*0.35)){
+yCut=bar.y0;excludedSource=below>0;
+// 秘伝一覧形式では最初のバーが対象モンスター名バー
+const firstCardY=Math.min.apply(null,cands.filter(function(c){return c.y1<=yCut;}).map(function(c){return c.y0;}));
+      if(bi>0&&firstCardY-bars[0].y1<h*0.06)targetBar=bars[0];
+break;
+}
+}
+let cards=cands.filter(function(c){return c.y1<=yCut+4;});
+cards.forEach(function(c){
+c.catKey=classifyCard(data,w,c);
+c.stars=detectStars(data,w,h,c);
+});
+// 星が2個以上読めない矩形はカードではない（「とじる」ボタン・見切れ等）
+cards=cards.filter(function(c){
+return c.stars.filter(function(s){return s==="unknown";}).length<2;
+});
+// 行ごとに並べる（同じ行は左から）
+cards.sort(function(a,b){return a.y0-b.y0||a.x0-b.x0;});
+const rows=[];
+cards.forEach(function(c){
+const row=rows.find(function(r){return Math.abs(r.y0-c.y0)<(c.y1-c.y0)*0.5;});
+if(row)row.items.push(c);else rows.push({y0:c.y0,items:[c]});
+});
+const ordered=[];
+rows.forEach(function(r){
+r.items.sort(function(a,b){return a.x0-b.x0;});
+r.items.forEach(function(c){ordered.push(c);});
+});
+return {cards:ordered,excludedSource:excludedSource,targetBar:targetBar};
+}
+// カードから秘伝名だけを切り取り、二値化/グレースケール化して拡大する。
+// mode dark：濃茶色の文字を抽出（通常カード）
+// mode white：白文字を抽出（ノーブル）
+// カテゴリ札・カード模様・星は、色条件と連結成分フィルタで除く。
+function cardBitmap(data,w,h,card,variant){
+const cw=card.x1-card.x0,ch=card.y1-card.y0;
+const x0=Math.floor(card.x0+cw*0.035),x1=Math.ceil(card.x1-cw*0.02);
+const y0=Math.floor(card.y0+ch*0.09),y1=Math.ceil(card.y0+ch*0.76);
+const W=x1-x0,H=y1-y0;
+const ink=new Uint8Array(W*H);
+const gray=new Uint8Array(W*H);
+for(let y=0;y<H;y++){
+for(let x=0;x<W;x++){
+const p=((y0+y)*w+(x0+x))*4;
+const r=data[p],g=data[p+1],b=data[p+2];
+const lum=0.299*r+0.587*g+0.114*b;
+let isInk,v=255;
+if(variant.mode==="white"){
+isInk=r>202&&g>202&&b>202&&(Math.max(r,g,b)-Math.min(r,g,b))<48;
+v=isInk?0:255;
+}else{
+isInk=r<172&&g<145&&lum<155&&((r-b)>15||lum<82);
+if(r<210&&g<190&&((r-b)>10||lum<100))v=Math.max(0,Math.min(255,Math.round((lum-40)*2.2)));
+}
+ink[y*W+x]=isInk?1:0;
+gray[y*W+x]=v;
+}
+}
+// 連結成分フィルタ：小さい斑点、端に張り付いた札・模様の大きな塊を除く
+const seen=new Uint8Array(W*H),keep=new Uint8Array(W*H),stack=[];
+for(let j=0;j<H;j++){
+for(let i=0;i<W;i++){
+const idx=j*W+i;
+if(!ink[idx]||seen[idx])continue;
+let bx0=i,bx1=i,by0=j,by1=j;const pts=[];
+stack.length=0;stack.push(idx);seen[idx]=1;
+while(stack.length){
+const cur=stack.pop(),x=cur%W,y=(cur/W)|0;
+pts.push(cur);
+if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;
+for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+const nx=x+dx,ny=y+dy;
+if(nx<0||ny<0||nx>=W||ny>=H)continue;
+const ni=ny*W+nx;
+if(ink[ni]&&!seen[ni]){seen[ni]=1;stack.push(ni);}
+}
+}
+const bw=bx1-bx0+1,bh=by1-by0+1;
+const edge=bx0<=1||bx1>=W-2;
+const ok=pts.length>=6&&bh<=ch*0.62&&!(edge&&(bw>cw*0.09||bh>ch*0.42));
+if(ok)pts.forEach(function(p){keep[p]=1;});
+}
+}
+if(variant.erode){
+const er=new Uint8Array(W*H);
+for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+const i=y*W+x;
+if(keep[i]&&keep[i-1]&&keep[i+1]&&keep[i-W]&&keep[i+W])er[i]=1;
+}
+keep.set(er);
+}
+// インクの範囲にトリミング
+let tx0=W,tx1=-1,ty0=H,ty1=-1;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+if(keep[y*W+x]){
+if(x<tx0)tx0=x;if(x>tx1)tx1=x;if(y<ty0)ty0=y;if(y>ty1)ty1=y;
+}
+}
+if(tx1<0){tx0=0;tx1=W-1;ty0=0;ty1=H-1;}
+const pad=10;
+tx0=Math.max(0,tx0-pad);ty0=Math.max(0,ty0-pad);
+tx1=Math.min(W-1,tx1+pad);ty1=Math.min(H-1,ty1+pad);
+const tw=tx1-tx0+1,th=ty1-ty0+1;
+const src=new Uint8Array(tw*th);
+for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+const gi=(ty0+y)*W+(tx0+x);
+if(variant.gray)src[y*tw+x]=(keep[gi]||gray[gi]<200)?gray[gi]:255;
+else src[y*tw+x]=keep[gi]?0:255;
+}
+// 拡大（バイリニア）＋白余白
+const scale=variant.scale||3,border=30;
+const ow=tw*scale+border*2,oh=th*scale+border*2;
+const out=new Uint8ClampedArray(ow*oh*4);
+for(let i=0;i<ow*oh;i++){out[i*4]=255;out[i*4+1]=255;out[i*4+2]=255;out[i*4+3]=255;}
+for(let y=0;y<th*scale;y++){
+const sy=y/scale,yi=Math.floor(sy),fy=sy-yi;
+for(let x=0;x<tw*scale;x++){
+const sx=x/scale,xi=Math.floor(sx),fx=sx-xi;
+const x2=Math.min(tw-1,xi+1),y2=Math.min(th-1,yi+1);
+const v=src[yi*tw+xi]*(1-fx)*(1-fy)+src[yi*tw+x2]*fx*(1-fy)+
+src[y2*tw+xi]*(1-fx)*fy+src[y2*tw+x2]*fx*fy;
+const o=((y+border)*ow+(x+border))*4;
+out[o]=out[o+1]=out[o+2]=v;
+}
+}
+return {data:out,width:ow,height:oh};
+}
+function poolWhitelist(pool){
+const chars={};
+pool.forEach(function(d){
+[d.name].concat(d.aliases||[]).forEach(function(n){
+for(const ch of n)chars[ch]=1;
+});
+});
+return Object.keys(chars).join("");
+}
+// カードごとに複数バリエーションでOCRし、辞書照合スコアが最も高い候補を採用する
+async function recognizeCards(worker,data,w,h,cards,onProgress,toImage){
+const results=[];
+for(let ci=0;ci<cards.length;ci++){
+const card=cards[ci];
+const pool=DICT.filter(CARD_POOLS[card.catKey]||CARD_POOLS.unknown);
+const whitelist=poolWhitelist(pool);
+const isNoble=card.catKey==="noble";
+const variants=isNoble?[
+{mode:"white",scale:3},{mode:"dark",scale:3},
+{mode:"white",scale:3,whitelist:true},{mode:"dark",scale:3,whitelist:true},
+{mode:"white",scale:4,whitelist:true},{mode:"white",scale:3,erode:true,whitelist:true}
+]:[
+{mode:"dark",scale:3},{mode:"dark",scale:3,gray:true},
+{mode:"dark",scale:3,whitelist:true},{mode:"dark",scale:4},
+{mode:"dark",scale:3,erode:true},{mode:"dark",scale:3,psm:"7"},
+{mode:"dark",scale:3,psm:"8"}
+];
+const texts=[];
+let ranked=[];
+for(let vi=0;vi<variants.length;vi++){
+const v=variants[vi];
+await worker.setParameters({
+tessedit_pageseg_mode:v.psm||"6",
+tessedit_char_whitelist:v.whitelist?whitelist:""
+});
+const bmp=cardBitmap(data,w,h,card,v);
+const res=await worker.recognize(toImage(bmp));
+const text=normOCRText(res.data&&res.data.text);
+if(text)texts.push(text);
+ranked=rankCandidates(texts,pool);
+const top=ranked[0],second=ranked[1];
+const margin=top.agg-(second?second.agg:0);
+// 十分に確からしければ残りのバリエーションを省略する
+if(vi>=1&&top.best>=0.72&&margin>=0.04)break;
+if(vi>=2&&top.best>=0.85)break;
+}
+const top=ranked[0],second=ranked[1];
+const margin=top.agg-(second?second.agg:0);
+const yellow=card.stars.filter(function(s){return s==="yellow";}).length;
+const pink=card.stars.filter(function(s){return s==="pink";}).length;
+const starUnknown=card.stars.some(function(s){return s==="unknown";});
+const accept=top.best>=0.42||(top.agg>=0.34&&margin>=0.07);
+const candidates=ranked.slice(0,top.entry.name.length>8?4:6).map(function(r){return r.entry.name;});
+let result;
+if(accept){
+result={name:top.entry.name,cat:top.entry.cat,tier:top.entry.tier,
+star:Math.min(3,Math.max(1,yellow+pink)),yellow:yellow,pink:pink,
+needCheck:top.best<0.72||margin<0.04||starUnknown,
+candidates:(top.best<0.72||margin<0.08)?candidates:[],
+score:top.agg,best:top.best,texts:texts,cardIndex:ci,catKey:card.catKey};
+}else{
+const def=CARD_DEFAULT[card.catKey]||CARD_DEFAULT.unknown;
+result={name:"未認識（"+(CARD_CAT_LABEL[card.catKey]||"秘伝")+"・"+(ci+1)+"枚目）",
+cat:def[0],tier:def[1],
+star:Math.min(3,Math.max(1,yellow+pink)),yellow:yellow,pink:pink,
+needCheck:true,candidates:candidates,
+score:top.agg,best:top.best,texts:texts,cardIndex:ci,catKey:card.catKey};
+}
+results.push(result);
+if(onProgress)onProgress(ci+1,cards.length);
+}
+// 排他・重複の後処理：同じ秘伝名／シナリオ＋陣営／適性（距離＋地形）／四大完全・制覇が
+// 複数カードで一致したら、スコアが高い方を残し他は未認識に戻す
+function demote(r){
+const def=CARD_DEFAULT[r.catKey]||CARD_DEFAULT.unknown;
+r.candidates=[r.name].concat(r.candidates.filter(function(n){return n!==r.name;})).slice(0,6);
+r.name="未認識（"+(CARD_CAT_LABEL[r.catKey]||"秘伝")+"・"+(r.cardIndex+1)+"枚目）";
+r.cat=def[0];r.tier=def[1];r.needCheck=true;
+}
+const byName={};
+results.forEach(function(r){
+if(r.name.indexOf("未認識")===0)return;
+if(!byName[r.name])byName[r.name]=r;
+else if(r.score>byName[r.name].score){demote(byName[r.name]);byName[r.name]=r;}
+else demote(r);
+});
+const fourPair=results.filter(function(r){
+return r.name==="四大大会完全制覇"||r.name==="四大大会制覇";
+});
+if(fourPair.length>1){
+fourPair.sort(function(a,b){return b.score-a.score;});
+fourPair.slice(1).forEach(demote);
+}
+const scenFaction=results.filter(function(r){return r.cat==="scenario"||r.cat==="faction";});
+if(scenFaction.length>1){
+scenFaction.sort(function(a,b){return b.score-a.score;});
+scenFaction.slice(1).forEach(demote);
+}
+// 適性は1枠：距離適性と地形適性が複数一致したら、スコアが高い方だけ残す。
+// 外した方は未認識に戻すが、適性の既定カテゴリ（距離適性）のままだと
+// 残した地形適性より高得点で数えられてしまうため、0点のその他にする
+const aptGroup=results.filter(function(r){return r.cat==="aptDist"||r.cat==="aptTerrain";});
+if(aptGroup.length>1){
+aptGroup.sort(function(a,b){return b.score-a.score;});
+aptGroup.slice(1).forEach(function(r){
+if(r.name.indexOf("未認識")===0){r.cat="other";r.tier="";}
+else{demote(r);r.cat="other";r.tier="";}
+});
+}
+return results;
+}
+// 秘伝一覧形式の対象モンスター名バー（「○○秘伝」）から名前だけ読む
+async function recognizeBarName(worker,data,w,h,bar,toImage){
+try{
+const card={x0:Math.floor(w*0.10),x1:Math.floor(w*0.75),y0:bar.y0,y1:bar.y1};
+const bmp=cardBitmap(data,w,h,card,{mode:"white",scale:3,full:true});
+await worker.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:""});
+const res=await worker.recognize(toImage(bmp));
+const text=normOCRText(res.data&&res.data.text);
+const m=text.match(/^(.{1,12})秘伝$/);
+return m?m[1]:"";
+}catch(e){return "";}
+}
+/*OCR-CORE-END*/
+</script>
+<script>
+"use strict";
+/* ============ 結果画像（PNG） ============ */
+function wrapText(ctx,text,x,y,maxW,lineH){
+  let line="",yy=y;
+  for(const ch of text){
+    if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,yy);line=ch;yy+=lineH;}
+    else line+=ch;
+  }
+  if(line)ctx.fillText(line,x,yy);
+  return yy+lineH;
+}
+/* 生成した結果画像。共有リンク内のiframeやiPhoneでは
+   a[download]が無反応になることがあるため、まずプレビューを表示し、
+   共有シート／ダウンロード／画像長押しのいずれでも保存できるようにする */
+let exportState=null;
+function closeExportPreview(){
+  const ov=document.getElementById("export-overlay");
+  if(ov)ov.hidden=true;
+  const img=document.getElementById("export-img");
+  if(img)img.removeAttribute("src");
+  if(exportState&&exportState.url)URL.revokeObjectURL(exportState.url);
+  exportState=null;
+}
+function canShareExport(){
+  return !!(exportState&&exportState.file&&navigator.canShare&&
+    navigator.canShare({files:[exportState.file]}));
+}
+function showExportPreview(blob,name){
+  closeExportPreview();
+  let file=null;
+  try{file=new File([blob],name,{type:"image/png"});}catch(e){file=null;}
+  exportState={blob:blob,file:file,name:name,url:URL.createObjectURL(blob)};
+  const img=document.getElementById("export-img");
+  img.src=exportState.url;
+  const shareBtn=document.getElementById("export-share");
+  const note=document.getElementById("export-note");
+  if(canShareExport()){
+    shareBtn.hidden=false;
+    note.textContent="「保存・共有する」から写真やファイルに保存できます。画像を長押ししても保存できます。";
+  }else{
+    shareBtn.hidden=true;
+    note.textContent="「ダウンロード」で保存できます。スマホでは画像を長押ししても保存できます。";
+  }
+  document.getElementById("export-overlay").hidden=false;
+  (shareBtn.hidden?document.getElementById("export-download"):shareBtn).focus();
+}
+function downloadExportImage(){
+  if(!exportState)return;
+  const a=document.createElement("a");
+  a.href=exportState.url;
+  a.download=exportState.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast("ダウンロードを開始しました");
+}
+async function shareExportImage(){
+  if(!canShareExport()){downloadExportImage();return;}
+  try{
+    await navigator.share({files:[exportState.file],title:"秘伝診断"});
+    toast("保存・共有が完了しました");
+  }catch(e){
+    if(e&&e.name==="AbortError")return; // ユーザーが共有シートを閉じただけ
+    toast("共有できませんでした。画像を長押しして保存してください");
+  }
+}
+document.getElementById("export-close").addEventListener("click",closeExportPreview);
+document.getElementById("export-download").addEventListener("click",downloadExportImage);
+document.getElementById("export-share").addEventListener("click",shareExportImage);
+document.getElementById("export-overlay").addEventListener("click",function(e){
+  if(e.target===e.currentTarget)closeExportPreview();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&exportState)closeExportPreview();
+});
+function countWrappedLines(ctx,text,maxW){
+  let line="",count=1;
+  for(const ch of text){
+    if(ctx.measureText(line+ch).width>maxW&&line){count++;line=ch;}
+    else line+=ch;
+  }
+  return count;
+}
+function exportResultImage(){
+  try{buildExportImage();}
+  catch(e){
+    console.error(e);
+    toast("結果画像を作れませんでした。もう一度お試しください");
+  }
+}
+function buildExportImage(){
+  const res=computeResult();
+  const idx=res.idx,scores=res.scores;
+  const ev=evaluate(res);
+  const headerLines=[];
+  if(mode==="single"){
+    headerLines.push("秘伝診断　"+(slots[0].name?slots[0].name+"　":"")+fmt(res.total)+" / 100点（"+rankOf(res.total)+"）");
+    headerLines.push(ALLOC.map(function(a){return a[1]+" "+fmt(scores[0].cats[a[0]])+"/"+a[2];}).join("　"));
+    if(scores[0].coreMissing)
+      headerLines.push("核なし補正：完全制覇・制覇がないため素点 "+fmt(scores[0].rawTotal)+"点×0.45＝"+fmt(scores[0].total)+"点");
+    headerLines.push("大会秘伝 "+scores[0].tourCount+"個");
+  }else{
+    headerLines.push("秘伝診断（親祖父母）　"+fmt(res.total)+" / 100点（"+rankOf(res.total)+"）");
+    headerLines.push(idx.map(function(i,k){
+      return slotDisplayName(i)+" "+fmt(scores[k].total)+"点";
+    }).join("　"));
+    const coreMissingIdx=idx.filter(function(i,k){return scores[k].coreMissing;});
+    if(coreMissingIdx.length)
+      headerLines.push("核なし補正（単体点×0.45）："+coreMissingIdx.map(function(i){return slotDisplayName(i);}).join("、"));
+    headerLines.push("個体平均 "+fmt(res.avg)+"点×75%＝"+fmt(res.avg*0.75)+"点　共通秘伝 "+
+      fmt(res.common.points)+"/25点　共通Ⅲ "+res.common.list3.length+
+      "個／共通Ⅱ "+res.common.list2.length+"個");
+    if(res.common.list3.length)headerLines.push("共通Ⅲ："+res.common.list3.join("、"));
+    if(res.common.list2.length)headerLines.push("共通Ⅱ："+res.common.list2.join("、"));
+  }
+  ev.good.forEach(function(t){headerLines.push("○ "+t);});
+  ev.bad.forEach(function(t){headerLines.push("△ "+t);});
+
+  const imgs=idx.map(function(i){return slots[i].imgEl;});
+  const hasImg=imgs.some(Boolean);
+  const colW=mode==="single"?760:520;
+  const W=colW*idx.length;
+  let imgH=0;
+  if(hasImg){
+    imgH=Math.max.apply(null,imgs.map(function(im){
+      return im?Math.round(colW*im.naturalHeight/im.naturalWidth):0;
+    }));
+  }
+  const listH=hasImg?0:Math.max.apply(null,idx.map(function(i){
+    return 90+slots[i].secrets.length*34;
+  }))+40;
+  const cv=document.createElement("canvas");cv.width=W;cv.height=10;
+  const ctx=cv.getContext("2d");
+  // 折り返し後の行数でヘッダー高さを決める（文字がスクショに重ならないように）
+  let headH=30+26;
+  headerLines.forEach(function(line,n){
+    ctx.font=n===0?"800 44px sans-serif":"600 24px sans-serif";
+    headH+=countWrappedLines(ctx,line,W-72)*(n===0?56:34);
+  });
+  cv.height=headH+imgH+listH;
+  ctx.fillStyle="#fffdf7";ctx.fillRect(0,0,W,cv.height);
+  ctx.fillStyle="#232a5c";ctx.fillRect(0,0,W,12);
+  ctx.fillStyle="#f0ae00";ctx.fillRect(0,12,W,5);
+  ctx.textBaseline="top";
+  let y=30;
+  headerLines.forEach(function(line,n){
+    ctx.font=n===0?"800 44px sans-serif":"600 24px sans-serif";
+    ctx.fillStyle=n===0?"#232a5c":"#333a66";
+    y=wrapText(ctx,line,36,y,W-72,n===0?56:34);
+  });
+  if(hasImg){
+    imgs.forEach(function(im,k){
+      if(!im)return;
+      const h=Math.round(colW*im.naturalHeight/im.naturalWidth);
+      ctx.drawImage(im,k*colW,headH,colW,h);
+    });
+  }else{
+    idx.forEach(function(i,k){
+      const x=k*colW+36;let yy=headH+16;
+      ctx.fillStyle="#232a5c";ctx.font="800 30px sans-serif";
+      ctx.fillText(slotDisplayName(i)+" "+fmt(scores[k].total)+"点",x,yy);yy+=48;
+      ctx.font="600 24px sans-serif";
+      slots[i].secrets.forEach(function(s){
+        const starTxt=(s.cat==="noble"||s.cat==="road")
+          ?"☆"+(s.yellow+s.pink*2)+"（黄"+s.yellow+"・ピンク"+s.pink+"）":"★"+s.star;
+        const pts=scores[k].detail[s.id]||0;
+        ctx.fillStyle="#232a5c";
+        ctx.fillText(s.name+" "+starTxt,x,yy);
+        ctx.fillStyle="#0b9480";ctx.textAlign="right";
+        ctx.fillText("+"+fmtPts(pts),x+colW-72,yy);ctx.textAlign="left";
+        yy+=34;
+      });
+    });
+  }
+  const name="秘伝診断_"+(mode==="single"?"単体":"親祖父母")+"_"+fmt(res.total)+"点.png";
+  if(cv.toBlob){
+    cv.toBlob(function(blob){
+      if(blob)showExportPreview(blob,name);
+      else toast("結果画像を作れませんでした。もう一度お試しください");
+    },"image/png");
+  }else{
+    // 古いブラウザ向け: data URLをBlobに変換して同じプレビューへ
+    const bin=atob(cv.toDataURL("image/png").split(",")[1]);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    showExportPreview(new Blob([bytes],{type:"image/png"}),name);
+  }
+}
+
+/* ============ ツール一式zip ============
+   index.html と assets/ocr/ 一式をその場で取得してzipにまとめ、
+   ダウンロード（スマホでは共有シート）で保存できるようにする。
+   zipファイル自体は同梱しないので、常に今開いている版が入る。 */
+const TOOL_ZIP_FILES=[
+  "index.html", "style.css", "assets/book.svg", "assets/field.webp", "assets/dragons.webp",
+  "assets/ocr/LICENSE.txt",
+  "assets/ocr/tesseract.min.js",
+  "assets/ocr/worker.min.js",
+  "assets/ocr/tesseract-core-simd-lstm.wasm.js",
+  "assets/ocr/tesseract-core-lstm.wasm.js",
+  "assets/ocr/jpn.traineddata"
+];
+const TOOL_ZIP_README=[
+  "秘伝診断 ツール一式",
+  "====================",
+  "",
+  "LINEモンスターファームの秘伝スクリーンショットを読み取り、100点満点で採点するツールです。",
+  "",
+  "中身",
+  "----",
+  "- index.html、style.css、assets/ … ツール本体と画像",
+  "- assets/ocr/ … スクショ認識（OCR）一式。画像は外部サーバーへ送信しません",
+  "- README.txt … このファイル",
+  "",
+  "使い方",
+  "------",
+  "フォルダごとWebサーバーに置いて、index.html を開いてください。",
+  "GitHub Pages など静的ホスティングにそのまま置けます。",
+  "",
+  "index.html をファイルとして直接開くと、ブラウザの制限でOCRが起動できない場合があります。",
+  "その場合は簡易サーバー経由で開いてください。例:",
+  "  python3 -m http.server 8000",
+  "  → ブラウザで http://localhost:8000/ を開く",
+  ""
+].join("\n");
+let toolZipCache=null; // {blob,file,name}
+let toolZipBuilding=false;
+const CRC_TABLE=(function(){
+  const table=new Uint32Array(256);
+  for(let n=0;n<256;n++){
+    let c=n;
+    for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+    table[n]=c>>>0;
+  }
+  return table;
+})();
+function crc32(bytes){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+async function deflateRaw(bytes){
+  if(typeof CompressionStream==="undefined")return null;
+  try{
+    const stream=new Blob([bytes]).stream()
+      .pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }catch(e){return null;}
+}
+async function buildZipBlob(entries){
+  const enc=new TextEncoder();
+  const now=new Date();
+  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|
+    ((Math.floor(now.getSeconds()/2))&31);
+  const dosDate=(((Math.max(now.getFullYear(),1980)-1980)&127)<<9)|
+    (((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  const chunks=[],central=[];
+  let offset=0;
+  for(const entry of entries){
+    const nameBytes=enc.encode(entry.name);
+    const crc=crc32(entry.data);
+    let method=0,stored=entry.data;
+    const deflated=await deflateRaw(entry.data);
+    if(deflated&&deflated.length<entry.data.length){method=8;stored=deflated;}
+    const local=new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);
+    local.setUint16(4,20,true); // 必要なバージョン
+    local.setUint16(6,0x0800,true); // ファイル名はUTF-8
+    local.setUint16(8,method,true);
+    local.setUint16(10,dosTime,true);
+    local.setUint16(12,dosDate,true);
+    local.setUint32(14,crc,true);
+    local.setUint32(18,stored.length,true);
+    local.setUint32(22,entry.data.length,true);
+    local.setUint16(26,nameBytes.length,true);
+    chunks.push(new Uint8Array(local.buffer),nameBytes,stored);
+    const cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);
+    cen.setUint16(4,20,true); // 作成したバージョン
+    cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true);
+    cen.setUint16(10,method,true);
+    cen.setUint16(12,dosTime,true);
+    cen.setUint16(14,dosDate,true);
+    cen.setUint32(16,crc,true);
+    cen.setUint32(20,stored.length,true);
+    cen.setUint32(24,entry.data.length,true);
+    cen.setUint16(28,nameBytes.length,true);
+    cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),nameBytes);
+    offset+=30+nameBytes.length+stored.length;
+  }
+  let centralSize=0;
+  central.forEach(function(c){centralSize+=c.length;});
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,entries.length,true);
+  end.setUint16(10,entries.length,true);
+  end.setUint32(12,centralSize,true);
+  end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),
+    {type:"application/zip"});
+}
+function canShareToolZip(){
+  return !!(toolZipCache&&toolZipCache.file&&navigator.canShare&&
+    navigator.canShare({files:[toolZipCache.file]})&&
+    window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+}
+async function saveToolZip(){
+  if(!toolZipCache)return;
+  if(canShareToolZip()){
+    try{
+      await navigator.share({files:[toolZipCache.file],title:"秘伝診断"});
+      toast("zipの保存・共有が完了しました");
+      return;
+    }catch(e){
+      if(e&&e.name==="AbortError")return; // 共有シートを閉じただけ
+      // 共有できなければダウンロードに落とす
+    }
+  }
+  const url=URL.createObjectURL(toolZipCache.blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=toolZipCache.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  toast("zipのダウンロードを開始しました");
+}
+function serializeCurrentPage(){
+  // 実行時に足された要素を取り除いて、元のindex.htmlに近い形で書き出す
+  const root=document.documentElement.cloneNode(true);
+  const appEl=root.querySelector("#app");
+  if(appEl)appEl.innerHTML="";
+  const dl=root.querySelector("#dict-list");
+  if(dl)dl.remove();
+  root.querySelectorAll('script[src^="assets/ocr/"]').forEach(function(sc){
+    sc.remove();
+  });
+  const toastEl=root.querySelector("#toast");
+  if(toastEl){toastEl.textContent="";toastEl.className="toast";}
+  const ov=root.querySelector("#export-overlay");
+  if(ov)ov.hidden=true;
+  const img=root.querySelector("#export-img");
+  if(img)img.removeAttribute("src");
+  return "<!doctype html>\n"+root.outerHTML;
+}
+async function fetchToolFile(path){
+  if(path==="index.html"){
+    // 配信経路によってはindex.html自体を取得できないため、
+    // その場合は表示中のページを書き出して同梱する
+    try{
+      const res=await fetch(path);
+      if(res.ok){
+        const data=new Uint8Array(await res.arrayBuffer());
+        if(data.length&&
+            new TextDecoder().decode(data).indexOf('id="app"')>=0)return data;
+      }
+    }catch(e){/* 下の書き出しに落とす */}
+    return new TextEncoder().encode(serializeCurrentPage());
+  }
+  const res=await fetch(path);
+  if(!res.ok)throw new Error(path+" を取得できませんでした ("+res.status+")");
+  const data=new Uint8Array(await res.arrayBuffer());
+  if(!data.length)throw new Error(path+" が空でした");
+  return data;
+}
+async function downloadToolZip(btn){
+  if(toolZipBuilding)return;
+  if(toolZipCache){saveToolZip();return;}
+  toolZipBuilding=true;
+  const label=btn?btn.textContent:"";
+  if(btn){btn.disabled=true;btn.textContent="zipを作成中…";}
+  try{
+    const entries=[];
+    for(const path of TOOL_ZIP_FILES){
+      entries.push({name:path,data:await fetchToolFile(path)});
+      if(btn)btn.textContent="zipを作成中… ("+entries.length+"/"+
+        (TOOL_ZIP_FILES.length+1)+")";
+    }
+    entries.push({name:"README.txt",
+      data:new TextEncoder().encode(TOOL_ZIP_README)});
+    const blob=await buildZipBlob(entries);
+    const name="hiden-shindan.zip";
+    let file=null;
+    try{file=new File([blob],name,{type:"application/zip"});}
+    catch(e){file=null;}
+    toolZipCache={blob:blob,file:file,name:name};
+    if(btn){btn.disabled=false;btn.textContent="ツール一式をzipで保存する";}
+    if(canShareToolZip()){
+      // 作成に時間がかかると共有シートを開くための操作の有効期限が切れるため、
+      // もう一度タップしてもらってから共有する
+      toast("zipを作成しました。もう一度タップして保存してください");
+    }else{
+      saveToolZip();
+    }
+  }catch(e){
+    console.error(e);
+    if(btn){btn.disabled=false;
+      btn.textContent=label||"ツール一式をzipでダウンロード";}
+    toast("zipを作成できませんでした。通信環境を確認して、もう一度お試しください");
+  }finally{
+    toolZipBuilding=false;
+  }
+}
+
+/* ============ 初期化 ============ */
+(function init(){
+  const dl=document.createElement("datalist");
+  dl.id="dict-list";
+  dl.innerHTML=DICT.map(function(d){return '<option value="'+esc(d.name)+'">';}).join("");
+  document.body.appendChild(dl);
+  renderHome();
+
+})();
+
+</script>
+
+
+</body></html>
