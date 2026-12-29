@@ -57,6 +57,41 @@ def test_common(page):
     print("Common bonus: 84 combinations, cap, duplicate names, categories and exclusions OK")
 
 
+def test_title_matches(page):
+    # A title written in a different font should be left to OCR if the visual match is unclear.
+    report = page.evaluate("""()=>{
+    let n=0,errors=[];
+    const seen=new Set();
+    for(const name of Object.keys(TITLE_FEATURES)){
+      if(!DICT_MAP[name])errors.push(["missing dictionary entry",name]);
+    }
+    for(const [cat,filter] of Object.entries(CARD_POOLS)){
+     if(cat==='unknown')continue;
+     const pool=DICT.filter(filter);
+     for(const d of pool){
+      const key=d.name;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const label=key.length>7?key.slice(0,Math.ceil(key.length/2))+'\\n'+key.slice(Math.ceil(key.length/2)):key;
+      for(const scale of [.66,1,2]){
+       const cv=document.createElement('canvas');cv.width=Math.round(149*scale);cv.height=Math.round(61*scale);
+       const ctx=cv.getContext('2d');ctx.scale(scale,scale);
+       ctx.fillStyle=cat==='noble'?'#0057b6':'#efeeee';ctx.fillRect(0,0,150,61);
+       ctx.fillStyle=cat==='noble'?'#ffffff':'#553111';ctx.font='900 13.5px "Noto Sans CJK JP"';ctx.textAlign='center';ctx.textBaseline='middle';
+       label.split('\\n').forEach((line,j)=>ctx.fillText(line,74.5,27+(key.length>7?(j-.5)*13:0)));
+       const data=ctx.getImageData(0,0,cv.width,cv.height).data;
+       const result=TitleMatch.lookup(data,cv.width,{x0:0,x1:cv.width,y0:0,catKey:cat},pool);
+       if(result&&result.entry.name!==key)errors.push([cat,scale,key,result.entry.name,result.certain]);
+       n++;
+      }
+     }
+    }
+    return {n,errors};
+    }""")
+    assert not report["errors"], report["errors"]
+    print(report["n"], "alternate-font labels without false substitutions")
+
+
 def test_layout(page, sweep):
     scales = [.66, .68, .75, .82, .92, 1, 1.01, 1.1, 1.25, 1.333, 1.414,
               1.5, 1.625, 1.77, 1.875, 2, 2.15, 2.25, 2.4] if sweep else [.68, 1, 2]
@@ -500,6 +535,7 @@ def main():
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.add_script_tag(path=ROOT / "tests" / "fixture.js")
         test_common(page)
+        test_title_matches(page)
         if not args.detail:
             test_layout(page, args.sweep)
             test_ui(page)

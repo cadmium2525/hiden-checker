@@ -65,7 +65,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 - detail.js はモンスター詳細の伝授タブ用です。固定された親とスクロールする伝授元を分けて読み取ります。
 - species.js は明暗・色の配置を使って種族を照合します。species-data.js は照合用の数値と種族名だけを収録しています。
 - portraits.js はイラストの照合と端末内のグループ登録、family.js は親との一致判定、手動指定、減点計算を担当します。
-- card-shapes.js は文字認識が不確かなときに、端末内の日本語フォントを使って候補の字形を比較します。
+- title-match.js は秘伝名の字形を title-data.js の数値と照合します。六英雄杯の末尾や技の色など、違いのある文字も比較します。card-shapes.js は文字認識が不確かなときに端末内の日本語フォントを使って候補を絞ります。
 - style.css、screens.css、assets 直下の SVG と WebP は画面のデザインに使用します。
 - assets/ocr は配布元のツールに同梱された [Tesseract.js](https://github.com/naptha/tesseract.js)、[Tesseract.js-core](https://github.com/naptha/tesseract.js-core)、[日本語学習データ](https://github.com/tesseract-ocr/tessdata) です。
 - 辞書の表記は[秘伝効果一覧](https://line-monster-farm-tetteikouryaku.com/ikusei/hiden-kouka.html)、[ロード秘伝](https://line-monster-farm-tetteikouryaku.com/ikusei/road-hiden.html)、[トーブルの護り手たち](https://line-monster-farm-tetteikouryaku.com/ikusei/story-torble.html)を参考にしています。
@@ -94,3 +94,7 @@ python3 tests/verify_species.py /path/to/種族スクショ.zip
 ```
 
 テストでは元の明るさと、明るさを戻して42pxに縮小したランク表示付きの丸アイコンを照合します。元画像やZIPを公開する必要はありません。
+
+### 秘伝名の照合データを更新する場合
+
+カード1枚を枠に沿って切り抜いたPNGを辞書の秘伝名で保存し、全見本が入ったフォルダを `python3 tools/build_titles.py /path/to/cards` に渡します。出力するのは文字領域の濃度を数値に変えたデータです。対象の秘伝名が辞書にあることと、別の書体で誤って別名に置き換えないことを `tests/verify.py` で確認できます。

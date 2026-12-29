@@ -140,7 +140,7 @@ a{color:var(--teal)}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
 </style>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="screens.css?v=4">
+<link rel="stylesheet" href="screens.css?v=5">
 <script src="species-data.js"></script>
 <script src="species.js"></script>
 <script src="portraits.js?v=2"></script>
@@ -148,6 +148,8 @@ a{color:var(--teal)}
 <script src="detail.js"></script>
 <script src="lineage.js?v=2"></script>
 <script src="capture.js?v=2"></script>
+<script src="title-data.js"></script>
+<script src="title-match.js"></script>
 <script src="card-shapes.js"></script>
 </head>
 <body>
@@ -836,7 +838,9 @@ function commonNamesHTML(res){
     return '<div id="common-zone"></div>';
   const {list3,list2,points}=res.common;
   const row=(level,names,rate)=>names.length?
-    `<div><b>共通秘伝${level}　${rate}点 × ${names.length}個</b><br>${names.map(esc).join("、")}</div>`:"";
+    `<div><b>共通秘伝${level}　${rate}点 × ${names.length}個</b><br>${
+      names.map((name,i)=>`<span class="common-entry">${esc(name)}${i+1<names.length?"、":""}</span>`).join("")
+    }</div>`:"";
   return `<div id="common-zone"><section class="common-names">
     <h2>共通秘伝 <span>${fmtPts(points)} / ${COMMON.limit}点${points===COMMON.limit?"　満点":""}</span></h2>
     ${row("Ⅲ",list3,COMMON.three)}${row("Ⅱ",list2,COMMON.two)}
@@ -1836,7 +1840,8 @@ const results=[];
 for(let ci=0;ci<cards.length;ci++){
 const card=cards[ci];
 const pool=DICT.filter(CARD_POOLS[card.catKey]||CARD_POOLS.unknown);
-const whitelist=poolWhitelist(pool);
+const printed=typeof TitleMatch==="undefined"?null:TitleMatch.lookup(data,w,card,pool);
+const whitelist=printed?.certain?"":poolWhitelist(pool);
 const isNoble=card.catKey==="noble";
 const variants=isNoble?[
 {mode:"noble",scale:4,gray:true,psm:"7"},{mode:"white",scale:3},
@@ -1849,8 +1854,9 @@ const variants=isNoble?[
 {mode:"dark",scale:3,psm:"8"}
 ];
 const texts=[];
-let ranked=[];
-for(let vi=0;vi<variants.length;vi++){
+// 既知の字形に十分近い場合だけ反復OCRを省く。
+let ranked=printed?.certain?[{entry:printed.entry,agg:1.5,best:1}]:[];
+for(let vi=0;!printed?.certain&&vi<variants.length;vi++){
 const v=variants[vi];
 await worker.setParameters({
 tessedit_pageseg_mode:v.psm||"6",
@@ -1874,7 +1880,14 @@ let top=ranked[0];
 let accept=top.best>=0.42||(top.agg>=0.34&&margin>=0.07);
 let visual=false;
 let options=ranked.map(r=>r.entry.name);
-if(top.best<1&&(!accept||top.best<.72||margin<.08)){
+if(printed&&top.best<1&&(!accept||top.best<.68||margin<.035)){
+  const match=ranked.find(r=>r.entry===printed.entry);
+  if(match&&(!accept||match.agg>=top.agg-.13)){
+    top=match;accept=true;visual=true;
+    options=[top.entry.name,...options.filter(n=>n!==top.entry.name)];
+  }
+}
+if(!visual&&top.best<1&&(!accept||top.best<.72||margin<.08)){
   const shapes=CardShapes.compare(data,w,card,pool);
   const best=shapes[0],gap=(shapes[1]?.d??.65)-(best?.d??.65);
   if(best&&best.d<.46){
