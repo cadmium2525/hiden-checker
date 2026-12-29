@@ -52,9 +52,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .small-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;
   padding:9px 16px;font-weight:800;font-size:14px;min-height:42px;box-shadow:var(--shadow)}
 .small-btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
-.zip-btn{min-height:48px;padding:11px 24px;font-size:15px}
-.zip-btn:disabled{opacity:.55;cursor:wait}
-.zip-note{margin:0;color:var(--sub);font-size:12.5px;font-weight:700}
 .screen-head{width:min(720px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .screen-head .mode-name{font-weight:900;color:var(--sub);letter-spacing:.1em;font-size:14px}
 
@@ -788,7 +785,7 @@ function renderHome(){
     </div>
     <p class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z"/><path d="m8 12 3 3 5-6"/></svg>画像は端末内で処理され、外部に送信されません</p>
   </section>
-  <footer><span>非公式ファンツール</span><button data-nav="zip">ツール一式をダウンロード（ZIP）</button></footer>`;
+  <footer><span>非公式ファンツール</span></footer>`;
   window.scrollTo(0,0);
 }
 function clearSlot(sl){
@@ -1189,7 +1186,6 @@ app.addEventListener("click",function(e){
     }
     else if(to==="diagnose")startDiagnosis();
     else if(to==="export")exportResultImage();
-    else if(to==="zip")downloadToolZip(nav);
     return;
   }
   const pick=e.target.closest("button[data-pick]");
@@ -2175,224 +2171,6 @@ function buildExportImage(){
     const bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     showExportPreview(new Blob([bytes],{type:"image/png"}),name);
-  }
-}
-
-/* ============ ツール一式zip ============
-   index.html と assets/ocr/ 一式をその場で取得してzipにまとめ、
-   ダウンロード（スマホでは共有シート）で保存できるようにする。
-   zipファイル自体は同梱しないので、常に今開いている版が入る。 */
-const TOOL_ZIP_FILES=[
-  "index.html", "style.css", "assets/book.svg", "assets/field.webp", "assets/dragons.webp",
-  "assets/ocr/LICENSE.txt",
-  "assets/ocr/tesseract.min.js",
-  "assets/ocr/worker.min.js",
-  "assets/ocr/tesseract-core-simd-lstm.wasm.js",
-  "assets/ocr/tesseract-core-lstm.wasm.js",
-  "assets/ocr/jpn.traineddata"
-];
-const TOOL_ZIP_README=[
-  "秘伝診断 ツール一式",
-  "====================",
-  "",
-  "LINEモンスターファームの秘伝スクリーンショットを読み取り、100点満点で採点するツールです。",
-  "",
-  "中身",
-  "----",
-  "- index.html、style.css、assets/ … ツール本体と画像",
-  "- assets/ocr/ … スクショ認識（OCR）一式。画像は外部サーバーへ送信しません",
-  "- README.txt … このファイル",
-  "",
-  "使い方",
-  "------",
-  "フォルダごとWebサーバーに置いて、index.html を開いてください。",
-  "GitHub Pages など静的ホスティングにそのまま置けます。",
-  "",
-  "index.html をファイルとして直接開くと、ブラウザの制限でOCRが起動できない場合があります。",
-  "その場合は簡易サーバー経由で開いてください。例:",
-  "  python3 -m http.server 8000",
-  "  → ブラウザで http://localhost:8000/ を開く",
-  ""
-].join("\n");
-let toolZipCache=null; // {blob,file,name}
-let toolZipBuilding=false;
-const CRC_TABLE=(function(){
-  const table=new Uint32Array(256);
-  for(let n=0;n<256;n++){
-    let c=n;
-    for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
-    table[n]=c>>>0;
-  }
-  return table;
-})();
-function crc32(bytes){
-  let c=0xFFFFFFFF;
-  for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);
-  return (c^0xFFFFFFFF)>>>0;
-}
-async function deflateRaw(bytes){
-  if(typeof CompressionStream==="undefined")return null;
-  try{
-    const stream=new Blob([bytes]).stream()
-      .pipeThrough(new CompressionStream("deflate-raw"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }catch(e){return null;}
-}
-async function buildZipBlob(entries){
-  const enc=new TextEncoder();
-  const now=new Date();
-  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|
-    ((Math.floor(now.getSeconds()/2))&31);
-  const dosDate=(((Math.max(now.getFullYear(),1980)-1980)&127)<<9)|
-    (((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
-  const chunks=[],central=[];
-  let offset=0;
-  for(const entry of entries){
-    const nameBytes=enc.encode(entry.name);
-    const crc=crc32(entry.data);
-    let method=0,stored=entry.data;
-    const deflated=await deflateRaw(entry.data);
-    if(deflated&&deflated.length<entry.data.length){method=8;stored=deflated;}
-    const local=new DataView(new ArrayBuffer(30));
-    local.setUint32(0,0x04034b50,true);
-    local.setUint16(4,20,true); // 必要なバージョン
-    local.setUint16(6,0x0800,true); // ファイル名はUTF-8
-    local.setUint16(8,method,true);
-    local.setUint16(10,dosTime,true);
-    local.setUint16(12,dosDate,true);
-    local.setUint32(14,crc,true);
-    local.setUint32(18,stored.length,true);
-    local.setUint32(22,entry.data.length,true);
-    local.setUint16(26,nameBytes.length,true);
-    chunks.push(new Uint8Array(local.buffer),nameBytes,stored);
-    const cen=new DataView(new ArrayBuffer(46));
-    cen.setUint32(0,0x02014b50,true);
-    cen.setUint16(4,20,true); // 作成したバージョン
-    cen.setUint16(6,20,true);
-    cen.setUint16(8,0x0800,true);
-    cen.setUint16(10,method,true);
-    cen.setUint16(12,dosTime,true);
-    cen.setUint16(14,dosDate,true);
-    cen.setUint32(16,crc,true);
-    cen.setUint32(20,stored.length,true);
-    cen.setUint32(24,entry.data.length,true);
-    cen.setUint16(28,nameBytes.length,true);
-    cen.setUint32(42,offset,true);
-    central.push(new Uint8Array(cen.buffer),nameBytes);
-    offset+=30+nameBytes.length+stored.length;
-  }
-  let centralSize=0;
-  central.forEach(function(c){centralSize+=c.length;});
-  const end=new DataView(new ArrayBuffer(22));
-  end.setUint32(0,0x06054b50,true);
-  end.setUint16(8,entries.length,true);
-  end.setUint16(10,entries.length,true);
-  end.setUint32(12,centralSize,true);
-  end.setUint32(16,offset,true);
-  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),
-    {type:"application/zip"});
-}
-function canShareToolZip(){
-  return !!(toolZipCache&&toolZipCache.file&&navigator.canShare&&
-    navigator.canShare({files:[toolZipCache.file]})&&
-    window.matchMedia&&matchMedia("(pointer:coarse)").matches);
-}
-async function saveToolZip(){
-  if(!toolZipCache)return;
-  if(canShareToolZip()){
-    try{
-      await navigator.share({files:[toolZipCache.file],title:"秘伝診断"});
-      toast("zipの保存・共有が完了しました");
-      return;
-    }catch(e){
-      if(e&&e.name==="AbortError")return; // 共有シートを閉じただけ
-      // 共有できなければダウンロードに落とす
-    }
-  }
-  const url=URL.createObjectURL(toolZipCache.blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download=toolZipCache.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function(){URL.revokeObjectURL(url);},4000);
-  toast("zipのダウンロードを開始しました");
-}
-function serializeCurrentPage(){
-  // 実行時に足された要素を取り除いて、元のindex.htmlに近い形で書き出す
-  const root=document.documentElement.cloneNode(true);
-  const appEl=root.querySelector("#app");
-  if(appEl)appEl.innerHTML="";
-  const dl=root.querySelector("#dict-list");
-  if(dl)dl.remove();
-  root.querySelectorAll('script[src^="assets/ocr/"]').forEach(function(sc){
-    sc.remove();
-  });
-  const toastEl=root.querySelector("#toast");
-  if(toastEl){toastEl.textContent="";toastEl.className="toast";}
-  const ov=root.querySelector("#export-overlay");
-  if(ov)ov.hidden=true;
-  const img=root.querySelector("#export-img");
-  if(img)img.removeAttribute("src");
-  return "<!doctype html>\n"+root.outerHTML;
-}
-async function fetchToolFile(path){
-  if(path==="index.html"){
-    // 配信経路によってはindex.html自体を取得できないため、
-    // その場合は表示中のページを書き出して同梱する
-    try{
-      const res=await fetch(path);
-      if(res.ok){
-        const data=new Uint8Array(await res.arrayBuffer());
-        if(data.length&&
-            new TextDecoder().decode(data).indexOf('id="app"')>=0)return data;
-      }
-    }catch(e){/* 下の書き出しに落とす */}
-    return new TextEncoder().encode(serializeCurrentPage());
-  }
-  const res=await fetch(path);
-  if(!res.ok)throw new Error(path+" を取得できませんでした ("+res.status+")");
-  const data=new Uint8Array(await res.arrayBuffer());
-  if(!data.length)throw new Error(path+" が空でした");
-  return data;
-}
-async function downloadToolZip(btn){
-  if(toolZipBuilding)return;
-  if(toolZipCache){saveToolZip();return;}
-  toolZipBuilding=true;
-  const label=btn?btn.textContent:"";
-  if(btn){btn.disabled=true;btn.textContent="zipを作成中…";}
-  try{
-    const entries=[];
-    for(const path of TOOL_ZIP_FILES){
-      entries.push({name:path,data:await fetchToolFile(path)});
-      if(btn)btn.textContent="zipを作成中… ("+entries.length+"/"+
-        (TOOL_ZIP_FILES.length+1)+")";
-    }
-    entries.push({name:"README.txt",
-      data:new TextEncoder().encode(TOOL_ZIP_README)});
-    const blob=await buildZipBlob(entries);
-    const name="hiden-shindan.zip";
-    let file=null;
-    try{file=new File([blob],name,{type:"application/zip"});}
-    catch(e){file=null;}
-    toolZipCache={blob:blob,file:file,name:name};
-    if(btn){btn.disabled=false;btn.textContent="ツール一式をzipで保存する";}
-    if(canShareToolZip()){
-      // 作成に時間がかかると共有シートを開くための操作の有効期限が切れるため、
-      // もう一度タップしてもらってから共有する
-      toast("zipを作成しました。もう一度タップして保存してください");
-    }else{
-      saveToolZip();
-    }
-  }catch(e){
-    console.error(e);
-    if(btn){btn.disabled=false;
-      btn.textContent=label||"ツール一式をzipでダウンロード";}
-    toast("zipを作成できませんでした。通信環境を確認して、もう一度お試しください");
-  }finally{
-    toolZipBuilding=false;
   }
 }
 
