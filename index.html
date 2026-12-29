@@ -38,98 +38,6 @@ button{cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
   outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:980px;margin:0 auto;padding:18px 16px 48px}
-.screen{min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
-.center-screen{align-items:center;justify-content:center;text-align:center;gap:26px;padding:24px 0}
-
-/* ===== 共通ボタン ===== */
-.back-btn{align-self:flex-start;border:1px solid var(--line);background:var(--panel);
-  border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;box-shadow:var(--shadow);min-height:42px}
-.big-btn{border:0;border-radius:999px;background:linear-gradient(180deg,var(--navy2),var(--navy));
-  color:#fff;font-weight:900;font-size:22px;letter-spacing:.08em;padding:18px 34px;min-height:64px;
-  box-shadow:0 12px 26px rgba(35,42,92,.35);width:min(560px,100%)}
-.big-btn:disabled{opacity:.38;box-shadow:none;cursor:not-allowed}
-.big-btn:active:not(:disabled){transform:translateY(1px)}
-.small-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;
-  padding:9px 16px;font-weight:800;font-size:14px;min-height:42px;box-shadow:var(--shadow)}
-.small-btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
-.screen-head{width:min(720px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.screen-head .mode-name{font-weight:900;color:var(--sub);letter-spacing:.1em;font-size:14px}
-
-/* ===== 画像選択 ===== */
-.pick-single{width:min(560px,100%);min-height:min(52dvh,430px);border:3px dashed var(--navy2);
-  background:var(--panel);border-radius:28px;box-shadow:var(--shadow);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:36px 20px;
-  transition:border-color .15s,transform .15s}
-.pick-single:hover{border-color:var(--gold);transform:translateY(-2px)}
-.pick-single .ic{font-size:64px;line-height:1;color:var(--navy2)}
-.pick-single .lb{font-size:clamp(28px,7vw,38px);font-weight:900;letter-spacing:.06em}
-.pick-single .sb{color:var(--sub);font-weight:700;font-size:15px}
-.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:min(860px,100%)}
-@media(max-width:680px){.pick-grid{grid-template-columns:1fr}}
-.pick-slot{border:3px dashed var(--navy2);background:var(--panel);border-radius:22px;box-shadow:var(--shadow);
-  padding:18px 14px;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  transition:border-color .15s,transform .15s;width:100%}
-@media(max-width:680px){.pick-slot{min-height:150px}}
-.pick-slot:hover{border-color:var(--gold);transform:translateY(-2px)}
-.pick-slot.filled{border-style:solid;border-color:var(--teal)}
-.pick-slot.drag,.pick-single.drag{border-color:var(--gold);background:var(--panel2)}
-.pick-slot .tag{background:var(--navy);color:#fff;font-weight:900;border-radius:999px;padding:5px 16px;font-size:15px;letter-spacing:.08em}
-.pick-slot img{max-width:100%;max-height:170px;border-radius:12px;object-fit:contain}
-@media(max-width:680px){.pick-slot img{max-height:130px}}
-.pick-slot .lb{font-size:20px;font-weight:900}
-.pick-slot .sb{color:var(--sub);font-weight:700;font-size:13px}
-.pick-slot .done{color:var(--teal);font-weight:900;font-size:14px}
-.pick-count{font-weight:900;color:var(--sub);letter-spacing:.1em}
-.pick-ocr-status{color:var(--sub);font-weight:700;font-size:13px;margin:0;min-height:1.4em;text-align:center}
-
-/* ===== ローディング ===== */
-.loading-orb{position:relative;width:170px;height:170px;display:grid;place-items:center}
-.loading-orb::before{content:"";position:absolute;inset:0;border-radius:50%;
-  background:conic-gradient(from 0deg,var(--gold),var(--teal),var(--pink),var(--navy2),var(--gold));
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
-          mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
-  animation:spin 1.5s linear infinite}
-.loading-orb .star{font-size:72px;color:var(--gold);line-height:1;
-  filter:drop-shadow(0 6px 16px rgba(240,174,0,.6));animation:pulse 1.1s ease-in-out infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16) rotate(8deg)}}
-.loading-msg{font-size:clamp(24px,6vw,34px);font-weight:900;letter-spacing:.06em;margin:0}
-.loading-sub{color:var(--sub);font-weight:700;min-height:1.5em;margin:0}
-.loading-track{width:min(420px,86vw);height:14px;background:var(--bar);border-radius:99px;overflow:hidden}
-.loading-fill{height:100%;width:8%;border-radius:99px;
-  background:linear-gradient(90deg,var(--gold),var(--accent));transition:width .35s}
-.loading-dots::after{content:"";animation:dots 1.2s steps(4) infinite}
-@keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
-
-/* ===== 結果 ===== */
-.result-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.result-top .acts{display:flex;gap:8px;flex-wrap:wrap}
-.score-hero{border-radius:28px;padding:30px 18px 26px;text-align:center;color:#fff;
-  background:
-    radial-gradient(2px 2px at 14% 24%,rgba(255,220,120,.9) 50%,transparent 51%),
-    radial-gradient(1.6px 1.6px at 86% 18%,rgba(255,255,255,.85) 50%,transparent 51%),
-    radial-gradient(1.8px 1.8px at 74% 82%,rgba(255,220,120,.7) 50%,transparent 51%),
-    radial-gradient(640px 300px at 50% -20%,rgba(120,140,255,.55),transparent 65%),
-    linear-gradient(165deg,var(--navy2),var(--navy) 70%);
-  box-shadow:var(--shadow)}
-.score-hero .mode-lb{font-weight:900;letter-spacing:.24em;font-size:14px;color:#ffd873}
-.score-hero .names{margin-top:6px;font-weight:800;color:#dfe4ff;font-size:15px;overflow-wrap:anywhere}
-.score-num{font-size:clamp(104px,26vw,168px);font-weight:900;line-height:1.05;
-  font-variant-numeric:tabular-nums;color:#fff;
-  text-shadow:0 4px 0 rgba(240,174,0,.9),0 16px 38px rgba(0,0,0,.4)}
-.score-num.pop{animation:pop .65s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
-.score-den{font-size:clamp(20px,5vw,28px);font-weight:900;color:#ffd873;margin-left:6px}
-.rank{display:inline-block;margin-top:8px;background:var(--gold);color:#4a3200;font-weight:900;
-  border-radius:999px;padding:6px 22px;font-size:17px;letter-spacing:.08em}
-.hero-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
-.hero-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
-  border-radius:999px;padding:7px 16px;font-weight:800;font-size:15px}
-.hero-chip b{color:#ffd873;font-size:18px}
-.indiv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
-.indiv span{background:rgba(0,0,0,.22);border-radius:12px;padding:7px 14px;font-weight:800;font-size:14px}
-.indiv b{color:#ffd873;font-variant-numeric:tabular-nums}
-
 .eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 @media(max-width:640px){.eval-grid{grid-template-columns:1fr}}
 .eval{border-radius:22px;padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--line)}
@@ -230,12 +138,9 @@ a{color:var(--teal)}
 .export-note{color:var(--sub);font-size:13.5px;line-height:1.7;margin:12px 0 0}
 .export-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
-@media (prefers-reduced-motion:reduce){
-  .loading-orb::before,.loading-orb .star,.score-num.pop,.loading-dots::after{animation:none}
-  .mode-btn,.pick-slot,.pick-single{transition:none}
-}
 </style>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="screens.css">
 </head>
 <body>
 <header class="topbar">
@@ -255,19 +160,19 @@ a{color:var(--teal)}
   <h3>2　診断モードと画像を選択</h3>
   <p>単体採点は1枚選ぶと自動で開始します。親・祖父母採点は親1体と祖父母2体の画像をそれぞれ選び、「診断する」を押してください。</p>
   <h3>3　読み取り結果を確認</h3>
-  <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。</p>
+  <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。「保存画像に元のスクショを含める」をオフにすると、スクショの代わりに秘伝一覧を載せます。</p>
   <p class="note">画像はこの端末内で処理します。ページを閉じると入力内容は消えます。</p>
 </template>
 <div class="wrap"><main id="app" tabindex="-1"></main></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="export-overlay" id="export-overlay" hidden="">
   <div class="export-sheet" role="dialog" aria-modal="true" aria-labelledby="export-title" data-fwa-space-modal-patched="true" style="--fwa-space-modal-base-padding-top: 18px; box-sizing: border-box; padding-top: max(var(--fwa-space-modal-base-padding-top), var(--header-height, 0px));">
-    <h2 id="export-title">結果画像</h2>
+    <h2 id="export-title"><img src="assets/book.svg" alt="">結果画像の保存</h2>
     <img id="export-img" alt="生成した結果画像">
     <p class="export-note" id="export-note"></p>
     <div class="export-acts">
       <button class="small-btn" id="export-close">閉じる</button>
-      <button class="small-btn" id="export-download">ダウンロード</button>
+      <button class="small-btn primary" id="export-download">ダウンロード</button>
       <button class="small-btn primary" id="export-share">保存・共有する</button>
     </div>
   </div>
@@ -761,7 +666,9 @@ document.querySelectorAll("[data-guide]").forEach(btn=>{
   };
 });
 guide.onclick=e=>{if(e.target===guide)guide.close();};
+let includeImages=true;
 function renderHome(){
+  includeImages=true;
   screen="home";scoreAnimToken++;
   slots.forEach(clearSlot);
   app.innerHTML=`
@@ -804,52 +711,60 @@ function fileInputsHTML(){
     return '<input type="file" accept="image/*" data-file="'+i+'" hidden>';
   }).join("");
 }
+function pageHeading(title,back){
+  return `<div class="screen-head">
+    <button class="back-btn" data-nav="home">← ${back}</button>
+    <h1><i></i>${title}<i></i></h1>
+  </div>`;
+}
+const pictureIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="m3 18 5-4 3 2 5-6 6 7"/></svg>';
 function renderPick(){
   screen="pick";scoreAnimToken++;
-  const head='<div class="screen-head"><button class="back-btn" data-nav="home">← 戻る</button>'+
-    '<span class="mode-name">'+(mode==="single"?"単体採点":"親・祖父母採点")+'</span><span></span></div>';
-  const hint='<p class="hint">「モンスター詳細」の伝授タブ、または「秘伝一覧」のスクショを選んでください。</p>';
-  let body;
-  if(mode==="single"){
-    body=head+hint+
-    '<button class="pick-single" data-pick="0" data-drop="0">'+
-      '<span class="ic" aria-hidden="true"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5.5 3 3L17 11l3 3.5"/></svg></span>'+
-      '<span class="lb">画像を選択</span>'+
-      '<span class="sb">タップまたはドラッグ＆ドロップ</span>'+
-    '</button>';
-  }else{
-    const chosen=slots.filter(function(sl){return sl.imgEl;}).length;
-    body=head+hint+
-    '<div class="pick-grid">'+slots.map(function(sl,i){
-      return '<button class="pick-slot'+(sl.imgEl?" filled":"")+'" data-pick="'+i+'" data-drop="'+i+'">'+
-        '<span class="tag">'+slotLabel(i)+'</span>'+
-        (sl.imgURL
-          ? '<img src="'+sl.imgURL+'" alt="'+esc(slotLabel(i))+'のスクリーンショット">'+
-            '<span class="done">✓ 選択済み</span><span class="sb">タップで差し替え</span>'
-          : '<span class="lb">画像を選択</span><span class="sb">タップしてスクショを選ぶ</span>')+
-      '</button>';
-    }).join("")+'</div>'+
-    '<div class="pick-count">'+chosen+' / 3枚</div>'+
-    '<button class="big-btn" data-nav="diagnose" '+(chosen===3?"":"disabled")+'>診断する</button>';
-  }
-  app.innerHTML='<section class="screen center-screen">'+body+
-    '<button class="manual" data-nav="manual">画像なしで手入力する</button>'+
-    '<p class="pick-ocr-status" id="pick-ocr-status" aria-live="polite"></p></section>'+fileInputsHTML();
+  const single=mode==="single";
+  const chosen=slots.filter(s=>s.imgEl).length;
+  const chooser=single?
+    `<button class="pick-single" data-pick="0" data-drop="0">
+       <img class="mascot" src="assets/photo.webp" alt="">
+       <span class="cta">${pictureIcon}画像を選択</span>
+       <span class="sb">1枚選ぶと自動で診断します</span>
+     </button>`:
+    `<div class="pick-grid">${slots.map((sl,i)=>`
+       <button class="pick-slot${sl.imgEl?" filled":""}" data-pick="${i}" data-drop="${i}">
+         <span class="tag">${slotLabel(i)}</span>
+         ${sl.imgEl?`<img src="${sl.imgURL}" alt=""><span class="done">✓ 選択済み</span><span class="sb">タップで差し替え</span>`:
+           `<span class="pick-icon">${pictureIcon}</span><span class="lb">＋ 画像を選択</span>`}
+       </button>`).join("")}
+     </div>
+     <button class="cta" data-nav="diagnose" ${chosen===3?"":"disabled"}>診断する（${chosen} / 3枚）</button>`;
+  app.innerHTML=`<section class="screen picker ${single?"solo":"trio"}">
+    ${pageHeading(single?"単体採点":"親・祖父母採点","戻る")}
+    <div class="game-panel pick-body">
+      ${single?"":'<div class="family"><span class="sprite"></span></div>'}
+      <h2>スクショを${single?1:3}枚選択</h2>
+      <p class="hint">「モンスター詳細」の伝授タブ、または「秘伝一覧」の画像を選んでください。</p>
+      ${chooser}
+      <p class="drop-hint">ドラッグ＆ドロップでも選べます</p>
+      <div class="pick-foot">
+        <button class="manual" data-nav="manual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg>画像なしで手入力する</button>
+        <span id="pick-ocr-status" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>`+fileInputsHTML();
   window.scrollTo(0,0);
   preloadOCR();
   updatePickOcrStatus();
 }
 
-/* ============ 画面：ローディング ============ */
 function renderLoading(){
   screen="loading";
-  app.innerHTML=
-  '<section class="screen center-screen" aria-live="polite">'+
-    '<div class="loading-orb"><span class="star" aria-hidden="true">★</span></div>'+
-    '<p class="loading-msg"><span id="loading-msg">秘伝を読み取り中</span><span class="loading-dots"></span></p>'+
-    '<div class="loading-track"><div class="loading-fill" id="loading-fill"></div></div>'+
-    '<p class="loading-sub" id="loading-sub"></p>'+
-  '</section>';
+  app.innerHTML=`<section class="screen reading" aria-live="polite">
+    <div class="game-panel">
+      <img class="mascot" src="assets/inspect.webp" alt="">
+      <h2 id="loading-msg">秘伝を読み取り中</h2>
+      <div class="loading-track"><div class="loading-fill" id="loading-fill"></div></div>
+      <p id="loading-sub"></p>
+    </div>
+  </section>`;
   window.scrollTo(0,0);
 }
 function setLoading(msg,sub,pct){
@@ -867,14 +782,6 @@ async function startDiagnosis(){
   }
   renderLoading();
   const started=Date.now();
-  const phrases=mode==="family"
-    ? ["秘伝を読み取り中","星の数を確認中","秘伝の種類を照合中"]
-    : ["秘伝を読み取り中","星の数を確認中","秘伝の種類を照合中"];
-  let pi=0;
-  const cycle=setInterval(function(){
-    pi=(pi+1)%phrases.length;
-    setLoading(phrases[pi]);
-  },1150);
   try{
     await performOCRAll(function(text,pct){setLoading(null,text,pct);});
   }catch(err){
@@ -886,10 +793,10 @@ async function startDiagnosis(){
       }
     });
   }
-  clearInterval(cycle);
+
   setLoading(mode==="family"?"共通秘伝を確認中":"採点中","",92);
   const elapsed=Date.now()-started;
-  await new Promise(function(r){setTimeout(r,Math.max(650,2300-elapsed));});
+  await new Promise(function(r){setTimeout(r,Math.max(250,1050-elapsed));});
   setLoading("採点中","",100);
   await new Promise(function(r){setTimeout(r,260);});
   renderResult(true);
@@ -902,51 +809,45 @@ function missingSlots(res){
 function heroHTML(res,animate){
   const missing=missingSlots(res);
   if(missing.length){
-    const subject=mode==="family"?missing.map(slotLabel).join("・")+"の":"";
-    return '<section class="missing" id="score-hero" role="status"><strong>'+subject+
-      '秘伝が未入力です</strong><p>画像を選び直すか、下の検索から秘伝を追加すると採点できます。</p></section>';
+    const failed=missing.some(i=>slots[i].ocrErr);
+    const target=mode==="family"?missing.map(slotLabel).join("・")+"の":"";
+    return `<section class="missing game-panel" id="score-hero" role="status">
+      <img class="mascot" src="assets/write.webp" alt="">
+      <div><strong>${failed?"読み取れない画像があります":"秘伝を追加しよう"}</strong>
+      <p>${target}秘伝を下の検索や候補から追加すると、自動で採点します。</p></div>
+    </section>`;
   }
-  const names=res.idx.map(function(i){
-    return mode==="family"?slotDisplayName(i):(slots[i].name||"");
-  }).filter(Boolean).join("　×　");
-  let chips="",indiv="";
-  if(mode==="single"){
-    chips='<div class="hero-chips"><span class="hero-chip">大会秘伝 <b>'+res.scores[0].tourCount+'</b> 個</span>'+
-      (res.scores[0].coreMissing
-        ? '<span class="hero-chip">核なし補正 <b>×0.45</b>（素点 '+fmt(res.scores[0].rawTotal)+'点）</span>'
-        : '')+
-      '</div>';
-  }else{
-    const coreMissingCount=res.scores.filter(function(s){return s.coreMissing;}).length;
-    chips='<div class="hero-chips">'+
-      '<span class="hero-chip">共通秘伝Ⅲ <b>'+res.common.list3.length+'</b> 個</span>'+
-      '<span class="hero-chip">共通秘伝Ⅱ <b>'+res.common.list2.length+'</b> 個</span>'+
-      '<span class="hero-chip">共通 <b>'+fmt(res.common.points)+'</b> / 25点</span>'+
-      (coreMissingCount
-        ? '<span class="hero-chip">核なし補正 <b>×0.45</b>：'+coreMissingCount+'体</span>'
-        : '')+
-      '</div>';
-    indiv='<div class="indiv">'+res.idx.map(function(i,k){
-      return '<span>'+esc(slotDisplayName(i))+' <b>'+fmt(res.scores[k].total)+'点</b></span>';
-    }).join("")+'</div>';
-  }
-  const hasAny=res.scores.some(function(s){return s.total>0;});
-  return '<section class="score-hero" id="score-hero">'+
-    '<div class="mode-lb">'+(mode==="single"?"単体採点":"親・祖父母採点")+'</div>'+
-    (names?'<div class="names">'+esc(names)+'</div>':"")+
-    '<div><span class="score-num'+(animate?" pop":"")+'" id="score-num">'+
-      (animate?"0.0":fmt(res.total))+'</span><span class="score-den">/ 100点</span></div>'+
-    '<div><span class="rank">'+(hasAny?rankOf(res.total):"—")+'</span></div>'+
-    chips+indiv+
-  '</section>';
+  const single=mode==="single", sc=res.scores[0], common=res.common;
+  const core=res.scores.filter(s=>s.coreMissing).length;
+  const stats=single?
+    `<span>秘伝 <b>${slots[0].secrets.length}</b> 個</span>
+     <span>大会秘伝 <b>${sc.tourCount}</b> 個</span>`:
+    `<span>共通秘伝Ⅲ <b>${common.list3.length}</b> 個</span>
+     <span>共通秘伝Ⅱ <b>${common.list2.length}</b> 個</span>
+     <span>共通 <b>${fmt(common.points)}</b> / 25点</span>`;
+  const indiv=single?"":`<div class="indiv">${res.idx.map((i,k)=>
+    `<span>${esc(slotDisplayName(i))} <b>${fmt(res.scores[k].total)}点</b></span>`).join("")}</div>`;
+  return `<section class="score-hero game-panel" id="score-hero">
+    <div class="score-line">
+      <img class="mascot" src="assets/trophy.webp" alt="">
+      <div class="grade">
+        <div class="mode-lb">${single?esc(slots[0].name||"単体採点"):"親・祖父母採点"}</div>
+        <div><span class="score-num" id="score-num">${animate?"0.0":fmt(res.total)}</span><span class="score-den"> / 100点</span></div>
+        <span class="rank">★ ${rankOf(res.total)}</span>
+      </div>
+    </div>
+    <div class="hero-chips">${stats}</div>
+    ${indiv}
+    ${core?`<div class="correction">核なし補正 ×0.45（${single?"素点 "+fmt(sc.rawTotal)+"点":core+"体に適用"}）</div>`:""}
+  </section>`;
 }
 function evalHTML(res){
   if(missingSlots(res).length)return '<div id="eval-grid"></div>';
   const ev=evaluate(res);
   return '<div class="eval-grid" id="eval-grid">'+
-    '<section class="eval good"><h2>○ 良い点</h2><ul>'+
+    '<section class="eval good"><h2>★ 良い点</h2><ul>'+
       ev.good.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul></section>'+
-    '<section class="eval bad"><h2>△ 改善点</h2><ul>'+
+    '<section class="eval bad"><h2>↗ 改善点</h2><ul>'+
       ev.bad.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul></section>'+
   '</div>';
 }
@@ -1005,24 +906,24 @@ function secretRowHTML(i,s,pts){
 function slotPanelHTML(i,sc){
   const sl=slots[i];
   const rows=sl.secrets.map(function(s){return secretRowHTML(i,s,sc.detail[s.id]||0);}).join("");
-  return '<section class="slot-panel">'+
+  return '<section class="slot-panel" id="slot-'+i+'">'+
     '<div class="slot-head"><span class="slot-tag">'+slotLabel(i)+'</span>'+
       (sl.imgURL?'<img src="'+sl.imgURL+'" alt="">':"")+
-      '<input type="text" data-monster-name="'+i+'" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
+      '<input type="text" data-monster-name="'+i+'" aria-label="モンスター名" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
       '<span class="slot-score" data-slot-score="'+i+'">'+(sl.secrets.length?fmt(sc.total)+
         '<small> / 100点・大会秘伝'+sc.tourCount+'個</small>':'未入力')+'</span></div>'+
     (sl.ocrMsg && !(sl.ocrErr && sl.secrets.length)?'<p class="ocr-msg'+(sl.ocrErr?" err":"")+'">'+esc(sl.ocrMsg)+'</p>':"")+
     '<div class="secret-list">'+
-      (rows||'<div class="empty">下の検索または候補ボタンから秘伝を追加してください。</div>')+
+      rows+
     '</div>'+
-    '<div class="addbox"><div class="addrow">'+
-      '<input type="text" data-addname="'+i+'" list="dict-list" placeholder="秘伝名を検索・入力して追加">'+
+    '<div class="addbox"><h3>秘伝を追加</h3><div class="addrow">'+
+      '<input type="text" data-addname="'+i+'" list="dict-list" aria-label="追加する秘伝名" placeholder="秘伝名で検索">'+
       '<select data-addcat="'+i+'" aria-label="辞書にない秘伝のカテゴリ">'+
         FREE_CATS.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>';}).join("")+'</select>'+
       '<select data-addstar="'+i+'" aria-label="星数">'+
         '<option value="1">★1</option><option value="2">★2</option><option value="3">★3</option></select>'+
       '<button class="small-btn primary" data-act="add" data-slot="'+i+'">追加</button>'+
-    '</div><div class="quick">'+QUICK.map(function(q){
+    '</div><p class="note">よく使う秘伝</p><div class="quick">'+QUICK.map(function(q){
       return '<button data-act="quick" data-slot="'+i+'" data-name="'+esc(q)+'">＋'+esc(q)+'</button>';
     }).join("")+'</div></div>'+
   '</section>';
@@ -1038,35 +939,59 @@ function criteriaHTML(){
     (tpl?tpl.innerHTML:"")+
     '</div></details>';
 }
-function renderResult(animate){
+function renderResult(animate,addedSlot=-1){
   screen="result";
   const res=computeResult();
+  const hasImage=slots.some(sl=>sl.imgEl);
+  const firstMissing=missingSlots(res)[0];
+  const current=document.activeElement;
+  const editing=current?.closest(".slot-panel")||app.querySelector(".slot-panel:hover");
+  const offset=editing?.getBoundingClientRect().top;
+  const drafts=editing?[...app.querySelectorAll(".addrow")].map(row=>
+    [...row.querySelectorAll("input,select")].map(el=>el.value)
+  ):[];
   const scrollY=window.scrollY;
-  app.innerHTML=
-  '<section class="screen">'+
-    '<div class="result-top">'+
-      '<button class="back-btn" data-nav="home">← 最初から</button>'+
-      '<span class="acts">'+
-        '<button class="small-btn" data-nav="pick">画像を選び直す</button>'+
-        '<button class="small-btn primary" data-nav="export">結果画像を保存</button>'+
-      '</span></div>'+
-    heroHTML(res,animate)+
-    evalHTML(res)+
-    commonNamesHTML(res)+
-    '<div class="ocr-zone"><h2>'+(slots.some(sl=>sl.imgEl)?'読み取り結果':'秘伝の入力')+'</h2>'+
-      '<p class="note">秘伝名や星の数を確認してください。秘伝の追加・修正はすぐに採点に反映されます。</p>'+
-      res.idx.map(function(i,k){return slotPanelHTML(i,res.scores[k]);}).join("")+
-    '</div>'+
-    criteriaHTML()+
-  '</section>';
+  app.innerHTML=`<section class="screen results ${mode==="single"?"solo":"trio"}">
+    ${pageHeading(firstMissing===undefined?"診断結果":hasImage?"読み取り結果":"手入力","最初から")}
+    ${heroHTML(res,animate)}
+    <div class="result-top">
+      <button class="small-btn" data-nav="pick">${hasImage?"画像を選び直す":"画像から診断"}</button>
+      <button class="small-btn primary" data-nav="export">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>結果画像を保存
+      </button>
+    </div>
+    ${hasImage && firstMissing===undefined?`<label class="include"><input type="checkbox" id="include-images" ${includeImages?"checked":""}>保存画像に元のスクショを含める</label>`:""}
+    ${evalHTML(res)}
+    ${commonNamesHTML(res)}
+    <div class="ocr-zone game-panel">
+      ${firstMissing===undefined?`<button class="live-score" data-jump="score-hero"><span>総合点 <b id="live-num">${fmt(res.total)}</b> / 100点</span>結果を見る ↑</button>`:""}
+      <h2><img src="assets/book.svg" width="30" height="30" alt="">${hasImage?"秘伝の確認・修正":"秘伝の入力"}</h2>
+      <p class="note">秘伝名や星の数を変更すると、すぐに点数に反映されます。</p>
+      ${mode==="family"?`<div class="slot-links">${res.idx.map(i=>`<button data-jump="slot-${i}">${slotLabel(i)} ${slots[i].secrets.length?"✓":"↓"}</button>`).join("")}</div>`:""}
+      ${res.idx.map((i,k)=>slotPanelHTML(i,res.scores[k])).join("")}
+      <button class="small-btn to-score" data-jump="score-hero">↑ ${firstMissing===undefined?"診断結果を見る":"上に戻る"}</button>
+    </div>
+    ${criteriaHTML()}
+  </section>`;
   const det=document.getElementById("criteria");
-  if(det)det.addEventListener("toggle",function(){criteriaOpen=det.open;});
+  det.addEventListener("toggle",()=>{criteriaOpen=det.open;});
   if(animate){
     window.scrollTo(0,0);
     animateScore(res.total);
-  }else{
-    window.scrollTo(0,scrollY);
-  }
+  }else if(editing){
+    // 採点結果が挿入されても、操作中の入力欄の位置を保つ。
+    app.querySelectorAll(".addrow").forEach((row,i)=>{
+      if(i===addedSlot)return;
+      row.querySelectorAll("input,select").forEach((el,j)=>{el.value=drafts[i][j];});
+    });
+    const panel=document.getElementById(editing.id);
+    window.scrollBy(0,panel.getBoundingClientRect().top-offset);
+    if(current.matches("button[data-act]")){
+      const next=[...panel.querySelectorAll("button[data-act]")].find(b=>
+        ["act","id","star","name"].every(key=>b.dataset[key]===current.dataset[key]));
+      next?.focus({preventScroll:true});
+    }
+  }else window.scrollTo(0,scrollY);
 }
 function animateScore(total){
   const token=++scoreAnimToken;
@@ -1091,6 +1016,8 @@ function updateDynamic(){
   if(screen!=="result")return;
   scoreAnimToken++;
   const res=computeResult();
+  const live=document.getElementById("live-num");
+  if(live)live.textContent=fmt(res.total);
   const hero=document.getElementById("score-hero");
   if(hero)hero.outerHTML=heroHTML(res,false);
   const ev=document.getElementById("eval-grid");
@@ -1133,14 +1060,14 @@ function toastReplaced(removed,incoming){
     :"どちらか一方のみ";
   toast(removed.join("、")+"を外して"+incoming.name+"に差し替えました（"+reason+"）");
 }
-function addSecret(i,secret){
+function addSecret(i,secret,fromInput=false){
   const sl=slots[i];
   if(sl.secrets.some(function(s){return s.name===secret.name;})){
     toast("すでに入っています");return false;
   }
   const removed=removeExclusiveConflicts(sl,secret);
   sl.secrets.push(secret);
-  renderResult(false);
+  renderResult(false,fromInput?i:-1);
   toastReplaced(removed,secret);
   return true;
 }
@@ -1172,6 +1099,14 @@ function loadImageFile(i,file){
 
 /* ============ イベント ============ */
 app.addEventListener("click",function(e){
+  const jump=e.target.closest("[data-jump]");
+  if(jump){
+    const target=document.getElementById(jump.dataset.jump);
+    target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    return;
+  }
   const modeBtn=e.target.closest("button[data-mode]");
   if(modeBtn){chooseMode(modeBtn.dataset.mode);return;}
   const nav=e.target.closest("button[data-nav]");
@@ -1216,7 +1151,7 @@ app.addEventListener("click",function(e){
       secret=mkSecret(name,star,{cat:parts[0],tier:parts[1]||"",
         yellow:(parts[0]==="noble"||parts[0]==="road")?star:0});
     }
-    addSecret(i,secret);
+    addSecret(i,secret,true);
     return;
   }
   const s=findSecret(i,+btn.dataset.id);
@@ -1274,6 +1209,7 @@ app.addEventListener("change",function(e){
 });
 app.addEventListener("input",function(e){
   const t=e.target;
+  if(t.id==="include-images")includeImages=t.checked;
   if(t.id==="penalty"){
     penalty=+t.value/100;
     const v=document.getElementById("penalty-val");
@@ -1421,10 +1357,11 @@ function preloadOCR(){
 function updatePickOcrStatus(){
   const el=document.getElementById("pick-ocr-status");
   if(!el)return;
+  el.dataset.state=ocrState;
   el.textContent=
-    ocrState==="ready"?"✓ OCR準備完了":
+    ocrState==="ready"?"読み取り準備完了":
     ocrState==="error"?"OCRの初期化に失敗しました。診断時に自動で再試行します。":
-    ocrState==="loading"?(ocrStageText||"OCRを準備しています")+"…":"";
+    ocrState==="loading"?"読み取り準備中…":"";
 }
 /* カード認識にもタイムアウトを付け、無限ローディングにしない */
 function timedWorker(worker){
@@ -2002,7 +1939,12 @@ function wrapText(ctx,text,x,y,maxW,lineH){
 let exportState=null;
 function closeExportPreview(){
   const ov=document.getElementById("export-overlay");
-  if(ov)ov.hidden=true;
+  app.inert=false;
+  document.querySelector(".topbar").inert=false;
+  if(ov && !ov.hidden){
+    ov.hidden=true;
+    app.querySelector('[data-nav="export"]')?.focus({preventScroll:true});
+  }
   const img=document.getElementById("export-img");
   if(img)img.removeAttribute("src");
   if(exportState&&exportState.url)URL.revokeObjectURL(exportState.url);
@@ -2028,8 +1970,11 @@ function showExportPreview(blob,name){
     shareBtn.hidden=true;
     note.textContent="「ダウンロード」で保存できます。スマホでは画像を長押ししても保存できます。";
   }
+  app.inert=true;
+  document.querySelector(".topbar").inert=true;
   document.getElementById("export-overlay").hidden=false;
-  (shareBtn.hidden?document.getElementById("export-download"):shareBtn).focus();
+  (shareBtn.hidden?document.getElementById("export-download"):shareBtn).focus({preventScroll:true});
+  document.querySelector(".export-sheet").scrollTop=0;
 }
 function downloadExportImage(){
   if(!exportState)return;
@@ -2068,97 +2013,122 @@ function countWrappedLines(ctx,text,maxW){
   }
   return count;
 }
-function exportResultImage(){
-  try{buildExportImage();}
-  catch(e){
+async function exportResultImage(){
+  const btn=app.querySelector('[data-nav="export"]');
+  if(btn.disabled)return;
+  btn.disabled=true;
+  try{
+    // 描画に使うのは同梱の画像のみ。画像が欠けても点数と内訳は保存できる。
+    const art=await Promise.all(["field","trophy"].map(async key=>{
+      const img=new Image();
+      img.src="assets/"+key+".webp";
+      try{await img.decode();return img;}catch{return null;}
+    }));
+    if(btn.isConnected)buildExportImage(...art);
+  }catch(e){
     console.error(e);
     toast("結果画像を作れませんでした。もう一度お試しください");
+  }finally{
+    btn.disabled=false;
   }
 }
-function buildExportImage(){
-  const res=computeResult();
-  const idx=res.idx,scores=res.scores;
-  const ev=evaluate(res);
-  const headerLines=[];
-  if(mode==="single"){
-    headerLines.push("秘伝診断　"+(slots[0].name?slots[0].name+"　":"")+fmt(res.total)+" / 100点（"+rankOf(res.total)+"）");
-    headerLines.push(ALLOC.map(function(a){return a[1]+" "+fmt(scores[0].cats[a[0]])+"/"+a[2];}).join("　"));
-    if(scores[0].coreMissing)
-      headerLines.push("核なし補正：完全制覇・制覇がないため素点 "+fmt(scores[0].rawTotal)+"点×0.45＝"+fmt(scores[0].total)+"点");
-    headerLines.push("大会秘伝 "+scores[0].tourCount+"個");
+function buildExportImage(field,trophy){
+  const res=computeResult(), {idx,scores,common}=res, ev=evaluate(res);
+  const single=mode==="single";
+  const W=single?960:1560, colW=W/idx.length;
+  const ink="#173659",green="#087b5b",orange="#ac4d1d";
+  const cv=document.createElement("canvas"),ctx=cv.getContext("2d");
+  const font=size=>"bold "+size+'px "Noto Sans CJK JP",sans-serif';
+  const lineH=38;
+  const info=[];
+  if(single){
+    const sc=scores[0];
+    info.push("大会秘伝 "+sc.tourCount+"個");
+    if(sc.coreMissing)info.push("核なし補正　素点 "+fmt(sc.rawTotal)+"点 × 0.45 ＝ "+fmt(sc.total)+"点");
   }else{
-    headerLines.push("秘伝診断（親祖父母）　"+fmt(res.total)+" / 100点（"+rankOf(res.total)+"）");
-    headerLines.push(idx.map(function(i,k){
-      return slotDisplayName(i)+" "+fmt(scores[k].total)+"点";
-    }).join("　"));
-    const coreMissingIdx=idx.filter(function(i,k){return scores[k].coreMissing;});
-    if(coreMissingIdx.length)
-      headerLines.push("核なし補正（単体点×0.45）："+coreMissingIdx.map(function(i){return slotDisplayName(i);}).join("、"));
-    headerLines.push("個体平均 "+fmt(res.avg)+"点×75%＝"+fmt(res.avg*0.75)+"点　共通秘伝 "+
-      fmt(res.common.points)+"/25点　共通Ⅲ "+res.common.list3.length+
-      "個／共通Ⅱ "+res.common.list2.length+"個");
-    if(res.common.list3.length)headerLines.push("共通Ⅲ："+res.common.list3.join("、"));
-    if(res.common.list2.length)headerLines.push("共通Ⅱ："+res.common.list2.join("、"));
+    info.push("個体平均 "+fmt(res.avg)+"点 × 75% ＋ 共通秘伝 "+fmt(common.points)+" / 25点");
+    for(const [tier,names] of [["Ⅲ",common.list3],["Ⅱ",common.list2]]){
+      info.push("共通秘伝"+tier+" "+names.length+"個"+(names.length?"　"+names.join("、"):""));
+    }
+    const adjusted=idx.filter(i=>scores[i].coreMissing);
+    if(adjusted.length)info.push("核なし補正 ×0.45　"+adjusted.map(i=>slotLabel(i)).join("、"));
   }
-  ev.good.forEach(function(t){headerLines.push("○ "+t);});
-  ev.bad.forEach(function(t){headerLines.push("△ "+t);});
-
-  const imgs=idx.map(function(i){return slots[i].imgEl;});
-  const hasImg=imgs.some(Boolean);
-  const colW=mode==="single"?760:520;
-  const W=colW*idx.length;
-  let imgH=0;
-  if(hasImg){
-    imgH=Math.max.apply(null,imgs.map(function(im){
-      return im?Math.round(colW*im.naturalHeight/im.naturalWidth):0;
-    }));
-  }
-  const listH=hasImg?0:Math.max.apply(null,idx.map(function(i){
-    return 90+slots[i].secrets.length*34;
-  }))+40;
-  const cv=document.createElement("canvas");cv.width=W;cv.height=10;
-  const ctx=cv.getContext("2d");
-  // 折り返し後の行数でヘッダー高さを決める（文字がスクショに重ならないように）
-  let headH=30+26;
-  headerLines.forEach(function(line,n){
-    ctx.font=n===0?"800 44px sans-serif":"600 24px sans-serif";
-    headH+=countWrappedLines(ctx,line,W-72)*(n===0?56:34);
+  const sections=[ev.good,ev.bad];
+  const half=(W-84)/2;
+  ctx.font=font(24);
+  const heightOf=(lines,w)=>lines.reduce((h,line)=>h+lineH*countWrappedLines(ctx,line,w),0);
+  const evalH=102+Math.max(...sections.map(lines=>heightOf(lines,half-50)));
+  const dataH=heightOf(info,W-116)+(single?Math.ceil(ALLOC.length/2)*44:54)+110;
+  const headH=428+evalH+dataH+50;
+  const withScreenshots=app.querySelector("#include-images")?.checked;
+  const heights=idx.map(i=>{
+    const sl=slots[i];
+    return withScreenshots&&sl.imgEl?Math.round(colW*sl.imgEl.naturalHeight/sl.imgEl.naturalWidth):100+sl.secrets.length*46;
   });
-  cv.height=headH+imgH+listH;
-  ctx.fillStyle="#fffdf7";ctx.fillRect(0,0,W,cv.height);
-  ctx.fillStyle="#232a5c";ctx.fillRect(0,0,W,12);
-  ctx.fillStyle="#f0ae00";ctx.fillRect(0,12,W,5);
+  cv.width=W;cv.height=headH+Math.max(...heights);
+  function box(x,y,w,h,fill,stroke=false){
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(x,y,w,h,24);
+    else ctx.rect(x,y,w,h);
+    ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=ink;ctx.lineWidth=4;ctx.stroke();}
+  }
+  function label(text,x,y,size,color=ink,align="left",limit=W){
+    ctx.textAlign=align;ctx.font=font(size);ctx.fillStyle=color;ctx.fillText(text,x,y,limit);
+  }
   ctx.textBaseline="top";
-  let y=30;
-  headerLines.forEach(function(line,n){
-    ctx.font=n===0?"800 44px sans-serif":"600 24px sans-serif";
-    ctx.fillStyle=n===0?"#232a5c":"#333a66";
-    y=wrapText(ctx,line,36,y,W-72,n===0?56:34);
+  ctx.fillStyle="#e7f5ff";ctx.fillRect(0,0,W,cv.height);
+  if(field)ctx.drawImage(field,0,0,W,404);
+  const mid=W/2, center=mid+(trophy?126:0);
+  box(mid-365,60,730,302,ink);
+  box(mid-365,52,730,302,"white",true);
+  if(trophy)ctx.drawImage(trophy,mid-342,72,258,258);
+  label("秘伝診断　"+(single?"単体採点":"親・祖父母採点"),center,80,29,ink,"center");
+  label(fmt(res.total)+" / 100点",center,133,62,ink,"center",434);
+  box(center-110,225,220,56,"#ffd249");
+  label("★ "+rankOf(res.total),center,233,28,"#603e16","center");
+  label(single?(slots[0].name||"LINE モンスターファーム"):"親 × 祖父母1 × 祖父母2",center,298,24,green,"center",410);
+  sections.forEach((lines,k)=>{
+    const x=30+k*(half+24);
+    box(x,428,half,evalH,k?"#fff5e6":"#eefff7",true);
+    label(k?"↗ 改善点":"★ 良い点",x+25,450,28,k?orange:green);
+    let y=501;
+    ctx.font=font(24);ctx.fillStyle=ink;
+    for(const line of lines)y=wrapText(ctx,line,x+25,y,half-50,lineH);
   });
-  if(hasImg){
-    imgs.forEach(function(im,k){
-      if(!im)return;
-      const h=Math.round(colW*im.naturalHeight/im.naturalWidth);
-      ctx.drawImage(im,k*colW,headH,colW,h);
+  let y=428+evalH+24;
+  box(30,y,W-60,dataH,"#fff",true);
+  label("採点内訳",58,y+20,28);
+  y+=68;
+  ctx.font=font(24);
+  for(const line of info)y=wrapText(ctx,line,58,y,W-116,lineH);
+  y+=12;
+  if(single){
+    const span=(W-150)/2;
+    ALLOC.forEach(([key,title,cap],j)=>{
+      const x=58+(j%2)*(span+34),top=y+Math.floor(j/2)*44;
+      label(title,x,top,23);
+      label(fmt(scores[0].cats[key])+" / "+cap,x+span,top,23,green,"right");
     });
   }else{
-    idx.forEach(function(i,k){
-      const x=k*colW+36;let yy=headH+16;
-      ctx.fillStyle="#232a5c";ctx.font="800 30px sans-serif";
-      ctx.fillText(slotDisplayName(i)+" "+fmt(scores[k].total)+"点",x,yy);yy+=48;
-      ctx.font="600 24px sans-serif";
-      slots[i].secrets.forEach(function(s){
-        const starTxt=(s.cat==="noble"||s.cat==="road")
-          ?"☆"+(s.yellow+s.pink*2)+"（黄"+s.yellow+"・ピンク"+s.pink+"）":"★"+s.star;
-        const pts=scores[k].detail[s.id]||0;
-        ctx.fillStyle="#232a5c";
-        ctx.fillText(s.name+" "+starTxt,x,yy);
-        ctx.fillStyle="#0b9480";ctx.textAlign="right";
-        ctx.fillText("+"+fmtPts(pts),x+colW-72,yy);ctx.textAlign="left";
-        yy+=34;
-      });
-    });
+    idx.forEach(i=>label(slotDisplayName(i)+"　"+fmt(scores[i].total)+"点",colW*(i+.5),y,27,green,"center",colW-90));
   }
+  idx.forEach(i=>{
+    const sl=slots[i],x=colW*i;
+    if(withScreenshots&&sl.imgEl){
+      ctx.drawImage(sl.imgEl,x,headH,colW,heights[i]);
+      return;
+    }
+    box(x+18,headH,colW-36,heights[i]-18,"#fff",true);
+    label(slotDisplayName(i)+"　"+fmt(scores[i].total)+"点",x+40,headH+18,26,ink,"left",colW-80);
+    sl.secrets.forEach((s,j)=>{
+      const star=(s.cat==="noble"||s.cat==="road")
+        ?"☆"+(s.yellow+s.pink*2)+"（黄"+s.yellow+"・ピンク"+s.pink+"）":"★"+s.star;
+      const top=headH+66+j*46;
+      label(s.name+" "+star,x+40,top,23,ink,"left",colW-185);
+      label("+"+fmtPts(scores[i].detail[s.id]||0),x+colW-40,top,23,green,"right",88);
+    });
+  });
   const name="秘伝診断_"+(mode==="single"?"単体":"親祖父母")+"_"+fmt(res.total)+"点.png";
   if(cv.toBlob){
     cv.toBlob(function(blob){
