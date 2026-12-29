@@ -43,6 +43,7 @@ def select_once(page, selector, value):
 def test_common(page):
     errors = page.evaluate("""()=>{
       const failures=[];
+      mode="family";
       const names=DICT.filter(d=>d.cat==="tournament"&&d.tier!=="four").map(d=>d.name);
       for(let three=0;three<=6;three++)for(let two=0;two<=11;two++){
         const lists=[[],[],[]];
@@ -61,14 +62,89 @@ def test_common(page):
         const expected=Math.min(25,three*5+two*2.5);
         if(c.points!==expected||c.list3.length!==three||c.list2.length!==two||
            c.list3.some(n=>c.list2.includes(n)))failures.push([three,two,c]);
+        lists.forEach((list,i)=>slots[i].secrets=list);
+        const {good,bad}=evaluate(computeResult());
+        const mentions=items=>items.some(t=>t.includes("共通秘伝"));
+        if(mentions(good)!==(expected>=20)||mentions(bad)!==(expected<=12.5))
+          failures.push([three,two,expected,good,bad]);
       }
       const a=mkSecret("四大大会完全制覇",1),b=mkSecret("四大大会制覇",2);
       const c=commonScore([[a,b],[b],[a]]);
       if(c.points!==2.5||c.list2.join()!==a.name)failures.push(c);
+      slots.forEach(clearSlot);
+      mode="single";
       return failures;
     }""")
     assert not errors, errors
-    print("Common bonus: 84 combinations, cap, duplicate names, categories and exclusions OK")
+    print("Common bonus and feedback: 84 combinations, cap, duplicate names, categories and exclusions OK")
+
+
+def test_scores(page):
+    errors = page.evaluate("""()=>{
+      const failures=[];
+      const entries=DICT.filter(d=>d.cat==="tournament"&&d.tier!=="four");
+      for(const [n,pts] of [0,1,1.9,2.7,3.4,4,4.6,6,5.8,5.6,5.4,5.2,5,5,5].entries()){
+        const list=entries.slice(0,n).map(d=>mkSecret(d.name,2));
+        if(n)list.push(list[0],mkSecret("四大大会制覇",1)); // exclude duplicate + weaker title
+        list.push(mkSecret("育成論",2));
+        slots[0].secrets=list;
+        const result=computeResult(), sc=result.scores[0];
+        const {good,bad}=evaluate(result);
+        if(sc.tourCount!==n||sc.cats.tourCount!==pts||good.join().includes("大会秘伝")!==(n===7)||
+           n>7&&!bad.join().includes("大会秘伝"))failures.push([n,sc.cats.tourCount,good,bad]);
+      }
+      const cases={retry:[0,34.9,35,35.04],progress:[35.1,36,74,74.9,74.94],trophy:[74.96,75,100]};
+      for(const [art,totals] of Object.entries(cases)){
+        for(const total of totals)if(scoreArt(total)!==art)failures.push([total,art,scoreArt(total)]);
+      }
+      slots.forEach(clearSlot);
+      return failures;
+    }""")
+    assert not errors, errors
+    print("Tournament counts, seven-item peak, extra items, feedback and rounded mascot thresholds OK")
+
+
+def test_result_art(page):
+    # Check which artwork is actually painted to the exported PNG after changing a score.
+    page.evaluate("""()=>{
+      const proto=CanvasRenderingContext2D.prototype;
+      window.originalDrawImage=proto.drawImage;
+      window.drawn=[];
+      proto.drawImage=function(image,...args){
+        if(image instanceof HTMLImageElement)window.drawn.push(image.getAttribute("src"));
+        return originalDrawImage.call(this,image,...args);
+      };
+      mode="single";
+      slots[0].secrets=[
+        mkSecret("四大大会完全制覇",3),mkSecret("高貴なる獣族",3,{yellow:1,pink:2}),
+        mkSecret("モンスターダービー",3),mkSecret("中距離技（赤）",3),
+        mkSecret("近距離適性",3),mkSecret("六英雄杯・煌",3)
+      ];
+      renderResult(false);
+    }""")
+
+    def check(points, name):
+        assert page.inner_text("#score-num") == points
+        src = "assets/" + name + ".webp"
+        assert page.get_attribute(".score-line .mascot", "src") == src
+        page.evaluate("window.drawn=[]")
+        page.tap('[data-nav="export"]')
+        page.wait_for_function("document.getElementById('export-img').naturalWidth>0")
+        assert page.evaluate("window.drawn") == ["assets/field.webp", src]
+        page.tap("#export-close")
+
+    check("75.0", "trophy")
+    page.tap('.sec:nth-child(3) [data-star="2"]')
+    check("72.6", "progress")
+    page.tap('.sec:nth-child(1) .del')
+    check("22.2", "retry")
+    page.evaluate("""()=>{
+      CanvasRenderingContext2D.prototype.drawImage=window.originalDrawImage;
+      delete window.originalDrawImage;
+      delete window.drawn;
+      renderHome();
+    }""")
+    print("Score edits and PNG export use the same artwork for all three scores")
 
 
 def test_title_matches(page):
@@ -250,6 +326,9 @@ def test_ui(page):
     assert data["cards"][2][-1] == ["高貴なる獣族", 3, 2, 1], data
     assert data["common"]["points"] == 12.5, data
     assert data["total"] == "45.5", data
+    assert "共通秘伝 12.5 / 25点" in page.inner_text(".eval.bad")
+    assert "共通秘伝" not in page.inner_text(".eval.good")
+    assert page.get_attribute(".score-line .mascot", "src") == "assets/progress.webp"
     assert all(not card[0].startswith("未認識") for group in data["cards"] for card in group), data
     # Compare every card, including its per-character stars, with the generated source.
     expected = page.evaluate("""()=>{
@@ -487,6 +566,8 @@ def test_family(page):
     assert page.evaluate("slots[2].secrets[11].cat==='solomon'")
     baseline = check(0)
     assert page.evaluate("computeResult().common.points") == 20
+    assert "共通秘伝 20 / 25点" in page.inner_text(".eval.good")
+    assert "共通秘伝" not in page.inner_text(".eval.bad")
     for index, species, penalty in [(0, "ケンタウロス", 0), (2, "ケンタウロス", 10),
                                     (1, "ケンタウロス", 25), (0, "アーク", 0),
                                     (0, "", 0), (1, "", 0), (2, "", 0)]:
@@ -565,6 +646,7 @@ def test_family(page):
     choose(2, "same")
     check(25)
     assert page.inner_text("#score-num") == "0.0"
+    assert page.get_attribute(".score-line .mascot", "src") == "assets/retry.webp"
     page.tap('[data-nav="home"]')
     print("Detail OCR, visual grouping, corrections, reload, floor, single and manual modes OK")
 
@@ -622,6 +704,8 @@ def main():
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.add_script_tag(path=ROOT / "tests" / "fixture.js")
         test_common(page)
+        test_scores(page)
+        test_result_art(page)
         test_title_matches(page)
         test_name_marks(page)
         if not args.detail:

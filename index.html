@@ -140,7 +140,7 @@ a{color:var(--teal)}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
 </style>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="screens.css?v=5">
+<link rel="stylesheet" href="screens.css?v=6">
 <script src="species-data.js?v=2"></script>
 <script src="species.js?v=2"></script>
 <script src="portraits.js?v=2"></script>
@@ -200,7 +200,11 @@ a{color:var(--teal)}
         <tr><td>四大系</td><td>24点</td><td>四大大会完全制覇 ★1/2/3＝18/20.5/22.5点、四大大会制覇 ★1/2/3＝15/18/20点。<b>完全制覇と制覇はどちらか一方のみ</b>（同じモンスターは両方持てないため排他に扱い、片方を追加するともう片方は自動で外れます）。個別四大（M-1・ウィナーズ杯・グレイテスト4・ワールドモンスターズ杯）は弱い大会秘伝のため★が少ないほど高評価で、1個★1/2/3＝0.75/0.55/0.35点（発動阻害ペナルティ設定で調整可）。完全制覇・制覇とは別に数えます（四大系合計上限24点）。</td></tr>
         <tr><td>技</td><td>11点</td><td>★1/2/3＝4/7.8/11点。複数は高い順に1・0.25・0.1…の重みで逓減合算し、上限11点。</td></tr>
         <tr><td>モンスターダービー</td><td>8点</td><td>★1/2/3＝3.2/5.6/8点。</td></tr>
-        <tr><td>大会秘伝総数</td><td>6点</td><td>大会秘伝カテゴリのみ個数を逓減カーブで加点（0/1/2/3/4/5/6/7/8/9/10/11個以上＝0/1/1.9/2.7/3.4/4.0/4.6/5.1/5.5/5.8/5.95/6点）。共通秘伝の種として評価。</td></tr>
+        <tr><td>大会秘伝総数</td><td>6点</td><td>
+          <b>1体につき7個で満点。</b>8個目からは1個につき0.2点ずつ下がり、12個以上は5点です。同名の大会秘伝は1個と数え、0個なら0点です。
+          <div class="tour-scale" role="list" aria-label="大会秘伝の個数と点数"></div>
+          8個目以降も、秘伝ごとの点数と共通秘伝の計算に含めます。
+        </td></tr>
         <tr><td>その他白秘伝</td><td>9.2点</td><td>シナリオ・陣営・EXトレ・四大系/モンダビ以外の大会秘伝。強い順に1・0.75・0.55・0.4・0.28・0.18・0.12・0.08…の重みで逓減合算し、上限9.2点。星統べる六天/傷だらけのプライド級＝4.6/4.9/5.2、全ステ系シナリオ＝3.6/3.8/4.0、陣営＝3.8/4.1/4.4、EXトレ＝2.1/2.3/2.5、中堅大会（ガブリエル／ミカエル記念、六英雄杯、桔梗賞制覇、IMa会長賞制覇、毎育新聞杯制覇、距離チャンピオンズ等）＝2.4/2.1/1.8、弱い大会＝1.5/1.2/0.9（中堅・弱い大会は★が多いほど減点、ペナルティ設定で調整可）。<b>シナリオ秘伝と陣営秘伝は共存できず、合わせて1つまで</b>（星統べる六天・傷だらけのプライド等のシナリオ秘伝と、交錯する運命・それぞれの育成論・トーブルの護り手系等の陣営秘伝はすべて同じ排他グループで、シナリオ／陣営のどちらを追加しても、既存のシナリオ秘伝と陣営秘伝は自動で外れて差し替わります）。同じ秘伝名の重複も1つとして数えます。</td></tr>
         <tr><td>適性</td><td>5点</td><td><b>距離適性と地形適性は共存できず、合わせて1つまで</b>（適性は1枠）。距離適性（遠/中/近/零距離）★1/2/3＝2/3.5/5点、地形適性（雪山・火山・砂漠・森林・海岸）★1/2/3＝0.5/0.85/1.2点。距離・地形のどちらを追加しても、既存の適性秘伝は自動で外れて差し替わります。</td></tr>
         <tr><td>ステータス</td><td>4点</td><td>最良★1/2/3＝1.5/2.5/4点、追加分は逓減。</td></tr>
@@ -213,6 +217,7 @@ a{color:var(--teal)}
       <p><b>親との一致</b>　親と祖父母の片方が同じモンスターなら総合点から10点、3体すべて同じなら合計25点を引きます。最低は0点です。祖父母同士だけの一致は減点しません。個体ごとの点数と共通秘伝の点数は変わりません。</p>
       <p><b>親・祖父母採点</b>　3体の単体点の平均を75点分、共通秘伝を25点分として合計します。</p>
       <p><b>共通秘伝の配点</b>　3体が持つⅢは1個5点、2体だけが持つⅡは1個2.5点です。上限は25点で、Ⅲが5個でも、Ⅲが4個とⅡが2個でも満点です。</p>
+      <p>共通秘伝が12.5点以下なら「改善点」、20点以上なら「良い点」に表示します。15点・17.5点は内訳だけを表示します。</p>
       <p>大会秘伝だけを数えます。同名なら大会の種類や★の数にかかわらず同じ配点です。3体で共通の秘伝をⅡにも数えることはありません。「四大大会完全制覇」と「四大大会制覇」は別の秘伝です。</p>
       <p class="note">秘伝一覧は <a href="https://line-monster-farm-tetteikouryaku.com/ikusei/hiden-kouka.html" target="_blank" rel="noopener">秘伝効果一覧（LINEモンスターファーム徹底攻略）</a> を基にしています。スクショ認識はブラウザ内で行い、画像は外部送信しません。認識結果は必ず確認・修正してください。</p>
 </template>
@@ -286,7 +291,9 @@ const ALLOC=[
 ];
 // 配点合計100点。適性は距離・地形合わせて1枠（最大5点）で、
 // 旧・地形適性枠の1.2点はシナリオ・陣営（その他白秘伝の上限と基礎点）に移した
-const TOUR_COUNT_CURVE=[0,1,1.9,2.7,3.4,4.0,4.6,5.1,5.5,5.8,5.95,6]; // 0〜11個以上
+// 大会秘伝総数だけに適用。8個目以降も個別の評価と共通秘伝には含める。
+const TOUR_COUNT_CURVE=[0,1,1.9,2.7,3.4,4,4.6,6,5.8,5.6,5.4,5.2,5]; // 0〜12個以上
+const TOUR_BEST=TOUR_COUNT_CURVE.indexOf(Math.max(...TOUR_COUNT_CURVE));
 const NOBLE_CURVE=[0,8,13,17.5,21.5,24,25.4,25.8,26]; // 合計☆0〜8以上
 const NORAMON_CURVE=[0,1.6,2.2,2.6,2.8]; // ノラモン0〜4個以上（★数不問、増分1.6/0.6/0.4/0.2）
 const CORE_MISSING_FACTOR=0.45; // 核なし補正：完全制覇・制覇のどちらもない個体は総合点×0.45
@@ -455,6 +462,9 @@ function scoreMonster(secrets){
 
 /* 共通秘伝（大会のみ）。種類や星数による重みは個体の評価にのみ使用。 */
 const COMMON={three:5,two:2.5,limit:25};
+function commonRating(points){
+  return points<=COMMON.limit/2?"low":points>=COMMON.limit*0.8?"high":"neutral";
+}
 function commonScore(slotSecretsList){
   const holders=new Map();
   for(const secrets of slotSecretsList){
@@ -529,6 +539,11 @@ function rankOf(total){
   return total>=90?"Sランク":total>=80?"Aランク":total>=70?"Bランク":
     total>=60?"Cランク":total>=50?"Dランク":"Eランク";
 }
+function scoreArt(total){
+  // 補正後に画面に表示される小数第1位の点数で判定する。
+  const shown=Number(fmt(total));
+  return shown<=35?"retry":shown>=75?"trophy":"progress";
+}
 
 /* ============ 評価文（良い点・悪い点） ============ */
 function monsterMetrics(i){
@@ -577,7 +592,8 @@ const CAT_SHORT={noble:"ノーブル",four:"四大系",skill:"技",derby:"モン
   tourCount:"大会秘伝",otherWhite:"その他白秘伝",apt:"適性",status:"ステータス",
   boss:"ボスモン",noramon:"ノラモン",monrui:"モン類"};
 function catFallbacks(cats,good){
-  return ALLOC.map(function(a){
+  // 大会秘伝総数は7個を超えても点数が高いため、個数に基づく評価に任せる。
+  return ALLOC.filter(a=>a[0]!=="tourCount").map(function(a){
     return {k:CAT_SHORT[a[0]]||a[1],ratio:a[2]?cats[a[0]]/a[2]:0,v:cats[a[0]]};
   }).filter(function(r){return good?(r.v>0&&r.ratio>=0.7):r.ratio<=0.5;})
     .sort(function(x,y){return good?y.ratio-x.ratio:x.ratio-y.ratio;})
@@ -590,7 +606,7 @@ function evalSingle(res){
   if(m.nobleStars>=3)good.push({p:100,k:"ノーブル",t:"ノーブル☆"+m.nobleStars});
   if(m.complete&&m.complete.star>=2)good.push({p:95,k:"四大系",t:"完全制覇★"+m.complete.star});
   else if(m.four&&m.four.star>=2)good.push({p:88,k:"四大系",t:"制覇★"+m.four.star});
-  if(sc.tourCount>=7)good.push({p:90,k:"大会秘伝",t:"大会秘伝"+sc.tourCount+"個"});
+  if(sc.tourCount===TOUR_BEST)good.push({p:90,k:"大会秘伝",t:`大会秘伝${TOUR_BEST}個で${sc.cats.tourCount}点満点`});
   if(m.derby&&m.derby.star>=2)good.push({p:82,k:"モンダビ",t:"モンダビ★"+m.derby.star});
   // 技★3は満点級なので良い点に必ず入る優先度にする（技★2は通常の優先度）
   if(m.skillBest>=3)good.push({p:91,k:"技",t:"技★3"});
@@ -610,8 +626,11 @@ function evalSingle(res){
   else if(m.skillBest===1)bad.push({p:86,k:"技",t:"技★1"});
   if(!m.derby)bad.push({p:88,k:"モンダビ",t:"モンダビなし"});
   else if(m.derby.star===1)bad.push({p:72,k:"モンダビ",t:"モンダビ★1"});
-  // 大会秘伝は5個あれば充分なので、悪い点にするのは4個以下のときだけ
   if(sc.tourCount<=4)bad.push({p:84,k:"大会秘伝",t:"大会秘伝"+sc.tourCount+"個と少ない"});
+  if(sc.tourCount>TOUR_BEST){
+    const loss=fmtPts(TOUR_COUNT_CURVE[TOUR_BEST]-sc.cats.tourCount);
+    bad.push({p:94,k:"大会秘伝",t:`大会秘伝${sc.tourCount}個（${TOUR_BEST}個の満点から−${loss}点）`});
+  }
   if(m.obstruct>=1)bad.push({p:76,k:"発動阻害",t:"中堅・弱い大会★3が"+m.obstruct+"個（発動阻害）"});
   if(!m.scenFaction)bad.push({p:56,k:"その他白秘伝",t:"シナリオ／陣営なし"});
   // ノラモンは1個あれば及第点なので、悪い点にするのはボスモンも含めて0個のときだけ
@@ -634,6 +653,7 @@ function evalFamily(res){
     avgCats[a[0]]=res.scores.reduce(function(s,x){return s+x.cats[a[0]];},0)/3;
   });
   const avgTour=res.scores.reduce(function(s,x){return s+x.tourCount;},0)/3;
+  const overTour=res.scores.filter(s=>s.tourCount>TOUR_BEST).length;
   const avgNoble=ms.reduce(function(s,m){return s+m.nobleStars;},0)/3;
   const completeHolders=ms.filter(function(m){return m.complete;}).length;
   const nobleMissing=ms.filter(function(m){return m.nobleStars===0;}).length;
@@ -643,23 +663,24 @@ function evalFamily(res){
   let weakest=0;
   res.scores.forEach(function(s,i){if(s.total<res.scores[weakest].total)weakest=i;});
 
-  if(common.points===COMMON.limit)good.push({p:100,k:"共通秘伝",t:"共通秘伝 25点満点"});
-  else if(common.list3.length>=2)good.push({p:100,k:"共通秘伝",t:"共通秘伝Ⅲ "+common.list3.length+"個"});
-  else if(common.list2.length>=2)good.push({p:86,k:"共通秘伝",t:"共通秘伝Ⅱ "+common.list2.length+"個"});
+  // Ⅲ・Ⅱの組み合わせが違っても、同じ合計点なら同じ評価にする。
+  const rating=commonRating(common.points);
+  const commonText="共通秘伝 "+fmtPts(common.points)+" / "+COMMON.limit+"点";
+  if(rating==="high")good.push({p:100,k:"共通秘伝",t:common.points===COMMON.limit?"共通秘伝 "+COMMON.limit+"点満点":commonText});
+  if(rating==="low")bad.push({p:100,k:"共通秘伝",t:commonText});
   if(avgNoble>=4)good.push({p:90,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)});
   else if(nobleMissing===0)good.push({p:72,k:"ノーブル",t:"全員ノーブルあり"});
   if(completeHolders>=1)good.push({p:88,k:"四大系",t:"完全制覇 "+completeHolders+"体"});
-  if(avgTour>=6)good.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個"});
+  if(!overTour&&avgTour>=6)good.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個"});
   if(res.scores[weakest].total>=60)good.push({p:78,k:"個体差",t:"最低個体でも"+fmt(res.scores[weakest].total)+"点"});
 
-  if(common.points===0)bad.push({p:100,k:"共通秘伝",t:"共通の大会秘伝なし"});
-  else if(common.points<10)bad.push({p:74,k:"共通秘伝",t:"共通秘伝が"+fmtPts(common.points)+"点と少ない"});
   if(coreMissingCount>0)bad.push({p:98,k:"四大系",t:"完全制覇・制覇なし "+coreMissingCount+"体（核なし補正×0.45）"});
   if(res.avg-res.scores[weakest].total>=18)
     bad.push({p:88,k:"個体差",t:slotDisplayName(weakest)+"が"+fmt(res.scores[weakest].total)+"点と低い"});
   if(nobleMissing>0)bad.push({p:86,k:"ノーブル",t:"ノーブルなし "+nobleMissing+"体"});
   else if(avgNoble<=2)bad.push({p:68,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)+"と低い"});
-  if(avgTour<=4.5)bad.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個と少ない"});
+  if(overTour)bad.push({p:84,k:"大会秘伝",t:`大会秘伝が${TOUR_BEST+1}個以上の個体 ${overTour}体（${TOUR_BEST}個で満点）`});
+  else if(avgTour<=4.5)bad.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個と少ない"});
   if(derbyHolders===0)bad.push({p:80,k:"モンダビ",t:"モンダビなし"});
   else if(derbyHolders===1)bad.push({p:60,k:"モンダビ",t:"モンダビ1体のみ"});
   if(ms.every(function(m){return m.skillBest<=1;}))
@@ -807,12 +828,13 @@ function heroHTML(res,animate){
      <span>大会秘伝 <b>${sc.tourCount}</b> 個</span>`:
     `<span>共通秘伝Ⅲ <b>${common.list3.length}</b> 個</span>
      <span>共通秘伝Ⅱ <b>${common.list2.length}</b> 個</span>
-     <span>共通 <b>${fmt(common.points)}</b> / 25点</span>`;
+     <span>共通 <b data-rating="${commonRating(common.points)}">${fmt(common.points)}</b> / 25点</span>`;
   const indiv=single?"":`<div class="indiv">${res.idx.map((i,k)=>
     `<span>${esc(slotDisplayName(i))} <b>${fmt(res.scores[k].total)}点</b></span>`).join("")}</div>`;
+  const art=scoreArt(res.total);
   return `<section class="score-hero game-panel" id="score-hero">
-    <div class="score-line">
-      <img class="mascot" src="assets/trophy.webp" alt="">
+    <div class="score-line" data-art="${art}">
+      <img class="mascot" src="assets/${art}.webp" alt="">
       <div class="grade">
         <div class="mode-lb">${single?esc(slots[0].name||"単体採点"):"親・祖父母採点"}</div>
         <div><span class="score-num" id="score-num">${animate?"0.0":fmt(res.total)}</span><span class="score-den"> / 100点</span></div>
@@ -836,16 +858,21 @@ function evalHTML(res){
   '</div>';
 }
 function commonNamesHTML(res){
-  if(mode!=="family"||(!res.common.list3.length&&!res.common.list2.length))
+  if(mode!=="family"||missingSlots(res).length)
     return '<div id="common-zone"></div>';
   const {list3,list2,points}=res.common;
+  const rating=commonRating(points);
+  const tip=rating!=="low"?"":list2.length?
+    `共通秘伝Ⅱを3体でそろえるとⅢになり、1個につきさらに${COMMON.three-COMMON.two}点加算されます。`:
+    `同じ大会秘伝を2体でそろえると＋${COMMON.two}点、3体なら＋${COMMON.three}点です。`;
   const row=(level,names,rate)=>names.length?
     `<div><b>共通秘伝${level}　${rate}点 × ${names.length}個</b><br>${
       names.map((name,i)=>`<span class="common-entry">${esc(name)}${i+1<names.length?"、":""}</span>`).join("")
     }</div>`:"";
   return `<div id="common-zone"><section class="common-names">
-    <h2>共通秘伝 <span>${fmtPts(points)} / ${COMMON.limit}点${points===COMMON.limit?"　満点":""}</span></h2>
+    <h2>共通秘伝 <span data-rating="${rating}">${fmtPts(points)} / ${COMMON.limit}点${points===COMMON.limit?"　満点":""}</span></h2>
     ${row("Ⅲ",list3,COMMON.three)}${row("Ⅱ",list2,COMMON.two)}
+    ${tip?`<p class="common-tip">${tip}</p>`:""}
   </section></div>`;
 }
 const QUICK=["四大大会完全制覇","四大大会制覇","モンスターダービー","高貴なる獣族",
@@ -903,6 +930,11 @@ function secretRowHTML(i,s,pts){
     '<button class="del" data-act="del" data-slot="'+i+'" data-id="'+s.id+'" aria-label="削除">✕</button>'+
     evidenceHTML(i,s)+candHtml+'</div>';
 }
+function slotScoreHTML(i,sc){
+  if(!slots[i].secrets.length)return "未入力";
+  return `${fmt(sc.total)}<small> / 100点
+    <span>大会秘伝${sc.tourCount}個（${fmtPts(sc.cats.tourCount)} / ${TOUR_COUNT_CURVE[TOUR_BEST]}点）</span></small>`;
+}
 function slotPanelHTML(i,sc){
   const sl=slots[i];
   const reviewCount=sl.secrets.filter(s=>s.needCheck).length;
@@ -911,8 +943,7 @@ function slotPanelHTML(i,sc){
     '<div class="slot-head"><span class="slot-tag">'+slotLabel(i)+'</span>'+
       (sl.imgURL?'<button class="slot-preview" data-source="'+i+'" aria-label="画像を拡大"><img src="'+sl.imgURL+'" alt=""></button>':"")+
       '<input type="text" data-monster-name="'+i+'" aria-label="モンスター名" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
-      '<span class="slot-score" data-slot-score="'+i+'">'+(sl.secrets.length?fmt(sc.total)+
-        '<small> / 100点・大会秘伝'+sc.tourCount+'個</small>':'未入力')+'</span></div>'+
+    '<span class="slot-score" data-slot-score="'+i+'">'+slotScoreHTML(i,sc)+'</span></div>'+
     (sl.ocrMsg && !(sl.ocrErr && sl.secrets.length)?'<p class="ocr-msg'+(sl.ocrErr?" err":"")+'">'+esc(sl.ocrMsg)+(reviewCount?'<b>要確認 ' + reviewCount + '件</b>':"")+'</p>':"")+
     '<div class="secret-list">'+
       rows+
@@ -1036,7 +1067,7 @@ function updateDynamic({keepKinship=false}={}){
   res.idx.forEach(function(i,k){
     const sc=res.scores[k];
     const ss=document.querySelector('[data-slot-score="'+i+'"]');
-    if(ss && slots[i].secrets.length)ss.innerHTML=fmt(sc.total)+'<small> / 100点・大会秘伝'+sc.tourCount+'個</small>';
+    if(ss)ss.innerHTML=slotScoreHTML(i,sc);
     slots[i].secrets.forEach(function(s){
       const p=document.querySelector('[data-pts-for="'+s.id+'"]');
       if(p){const v=sc.detail[s.id]||0;p.textContent=(v>0?"+"+fmtPts(v):"0")+"点";}
@@ -2116,12 +2147,15 @@ async function exportResultImage(){
   btn.disabled=true;
   try{
     // 描画に使うのは同梱の画像のみ。画像が欠けても点数と内訳は保存できる。
-    const art=await Promise.all(["field","trophy"].map(async key=>{
-      const img=new Image();
-      img.src="assets/"+key+".webp";
+    const field=new Image();
+    field.src="assets/field.webp";
+    // 表示中のドラゴンをそのまま使い、入力修正や親との一致による減点も反映する。
+    const mascot=app.querySelector(".score-line .mascot");
+    if(!mascot)return;
+    const art=await Promise.all([field,mascot].map(async img=>{
       try{await img.decode();return img;}catch{return null;}
     }));
-    if(btn.isConnected)buildExportImage(...art);
+    if(mascot.isConnected)buildExportImage(...art);
   }catch(e){
     console.error(e);
     toast("結果画像を作れませんでした。もう一度お試しください");
@@ -2129,7 +2163,7 @@ async function exportResultImage(){
     btn.disabled=false;
   }
 }
-function buildExportImage(field,trophy){
+function buildExportImage(field,mascot){
   const res=computeResult(), {idx,scores,common}=res, ev=evaluate(res);
   const single=mode==="single";
   const W=single?960:1560, colW=W/idx.length;
@@ -2145,6 +2179,8 @@ function buildExportImage(field,trophy){
   }else{
     info.push("個体平均 "+fmt(res.avg)+"点 × 75% ＋ 共通秘伝 "+fmt(common.points)+" / 25点");
     info.push(Family.summary(res));
+    info.push("大会秘伝総数　"+scores.map((sc,i)=>
+      `${slotLabel(i)} ${sc.tourCount}個（${fmtPts(sc.cats.tourCount)}点）`).join("　"));
     for(const [tier,names,rate] of [["Ⅲ",common.list3,COMMON.three],["Ⅱ",common.list2,COMMON.two]]){
       info.push("共通秘伝"+tier+"　"+rate+"点 × "+names.length+"個"+(names.length?"　"+names.join("、"):""));
     }
@@ -2177,14 +2213,17 @@ function buildExportImage(field,trophy){
   ctx.textBaseline="top";
   ctx.fillStyle="#e7f5ff";ctx.fillRect(0,0,W,cv.height);
   if(field)ctx.drawImage(field,0,0,W,404);
-  const mid=W/2, center=mid+(trophy?126:0);
+  const mid=W/2, center=mid+(mascot?126:0);
   box(mid-365,60,730,302,ink);
   box(mid-365,52,730,302,"white",true);
-  if(trophy)ctx.drawImage(trophy,mid-342,72,258,258);
+  if(mascot)ctx.drawImage(mascot,mid-342,72,258,258);
   label("秘伝診断　"+(single?"単体採点":"親・祖父母採点"),center,80,29,ink,"center");
   label(fmt(res.total)+" / 100点",center,133,62,ink,"center",434);
-  box(center-110,225,220,56,"#ffd249");
-  label("★ "+rankOf(res.total),center,233,28,"#603e16","center");
+  const art=scoreArt(res.total);
+  const [badge,inkBadge]=art==="retry"?["#ffdcda","#932438"]:
+    art==="progress"?["#d3ebff","#144b87"]:["#ffd249","#603e16"];
+  box(center-110,225,220,56,badge);
+  label("★ "+rankOf(res.total),center,233,28,inkBadge,"center");
   label(single?(slots[0].name||"LINE モンスターファーム"):"親 × 祖父母1 × 祖父母2",center,298,24,green,"center",410);
   sections.forEach((lines,k)=>{
     const x=30+k*(half+24);
@@ -2244,6 +2283,12 @@ function buildExportImage(field,trophy){
 
 /* ============ 初期化 ============ */
 (function init(){
+  // ガイドと結果画面の採点表を、実際の配点から生成する。
+  const scale=document.getElementById("criteria-template").content.querySelector(".tour-scale");
+  scale.innerHTML=TOUR_COUNT_CURVE.slice(1).map((points,i)=>{
+    const count=i+1, last=count===TOUR_COUNT_CURVE.length-1;
+    return `<span role="listitem"${count===TOUR_BEST?' class="peak"':""}>${count}個${last?"〜":""}<b>${points}点</b></span>`;
+  }).join("");
   const dl=document.createElement("datalist");
   dl.id="dict-list";
   dl.innerHTML=DICT.map(function(d){return '<option value="'+esc(d.name)+'">';}).join("");
