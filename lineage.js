@@ -148,7 +148,11 @@ const Lineage = (() => {
     };
     if(cards.length%3===0 && limit-bounds.y1<cw*.1)clipped=true;
     // スクロールで名前帯の上が切れても、1段目のカード間の距離は変わらない。
-    return {cards,bar:nameBar,bounds,clipped,indented,position:cards[0].y0/px.width,
+    const cx=left+cw*(indented ? .05 : -.012),cy=bar.y0+cw*(indented ? .092 : .055);
+    const radius=cw*(indented ? .15 : .195);
+    const face={x0:Math.max(0,Math.round(cx-radius)),y0:Math.max(0,Math.round(cy-radius)),
+      x1:Math.min(px.width,Math.round(cx+radius)),y1:Math.min(px.height,Math.round(cy+radius))};
+    return {cards,bar:nameBar,bounds,face,clipped,indented,position:cards[0].y0/px.width,
       partialName:bar.y1-bar.y0<cw*.153};
   }
 
@@ -174,11 +178,13 @@ const Lineage = (() => {
   }
   function signature(px,section){
     const {bar,cards}=section, first=cards[0],w=first.x1-first.x0;
+    const icon=section.detail?section.face:null;
     return {
       // 低解像度やJPEGでは帯の座標が1pxぶれるだけで細い文字がずれる。
       name:bar?[0,-1,1].flatMap(y=>[0,-1,1].map(x=>
         sample(px,bar.x0+x,bar.y0+y,w*2.1,bar.y1-bar.y0,72,7,"name"))):[],
-      face:bar?[0,-.012,.012].flatMap(y=>[0,-.012,.012].map(x=>
+      face:icon?[sample(px,icon.x0,icon.y0,icon.x1-icon.x0,icon.y1-icon.y0,8,8,"rgb")]:
+        bar?[0,-.012,.012].flatMap(y=>[0,-.012,.012].map(x=>
         sample(px,bar.x0+(-.30+x)*w,bar.y0+(-.05+y)*w,.23*w,.25*w,8,8,"rgb"))):[],
       marks:cards.map(c=>sample(px,c.x0+w*.12,c.y0+w*.077,w*.76,w*.205,22,6,"ink"))
     };
@@ -193,6 +199,8 @@ const Lineage = (() => {
   }
   function match(a,b,aligned=false){
     if(!a.sig||!b.sig||a.indented!==b.indented)return false;
+    // イラストが同じでも、伝授元の番号が違えば必ず別枠に残す。
+    if(a.detail&&b.detail&&a.role!=null&&b.role!=null&&a.role!==b.role)return false;
     // 名前が切れたときは、同じ2枚の中に別の一致する個体が見つかり、
     // その個体との位置関係・カードの種類・星がそろう場合だけ補完する。
     const partial=aligned&&(a.partialName||b.partialName);
@@ -210,7 +218,7 @@ const Lineage = (() => {
       const d=b.cards[j];
       n++;
       if(c.catKey===d.catKey)types++;
-      const mismatch=c.stars.some((s,k)=>s!=="unknown"&&d.stars[k]!=="unknown"&&s!==d.stars[k]);
+      const mismatch=!c.starCut&&!d.starCut&&c.stars.some((s,k)=>s!=="unknown"&&d.stars[k]!=="unknown"&&s!==d.stars[k]);
       if(!mismatch)stars++;
       if(!mismatch&&difference(a.sig.marks[i],b.sig.marks[j])<.39)hits++;
     }
@@ -239,6 +247,7 @@ const Lineage = (() => {
     const section=grid(px,{y0:Math.max(0,y1-Math.round(cw*.17)),y1},limit);
     if(!section)return null;
     section.bar=null;
+    section.face=null;
     section.partialName=true;
     section.indented=!!following?.indented&&Math.abs(section.cards[0].x0-following.cards[0].x0)<cw*.05;
     section.bounds.y0=Math.max(0,section.cards[0].y0-3);
@@ -247,6 +256,11 @@ const Lineage = (() => {
   }
   function find(px){
     const bands=brownBands(px);
+    const details=Detail.find(px,bands,{getColumns,rowTop,hasTitle});
+    if(details){
+      for(const section of details)section.sig=signature(px,section);
+      return details;
+    }
     const sections=[];
     bands.forEach((band,index)=>{
       const section=grid(px,band,bands[index+1]?.y0??px.height);
@@ -305,6 +319,7 @@ const Lineage = (() => {
              best.partialName===section.partialName&&best.clipped&&!section.clipped)))group.best=section;
       }
     }
+    if(groups.every(g=>g.best.detail&&g.best.role!=null))groups.sort((a,b)=>a.best.role-b.best.role);
     return groups;
   }
   function nameImage(px,bar){

@@ -236,6 +236,176 @@ def test_ui(page):
     print("Partial header, empty image, individual slots and manual entry OK")
 
 
+def test_detail_layout(page, sweep):
+    scales = [.68, .77, .88, 1, 1.01, 1.25, 1.38, 1.5, 1.625, 1.77,
+              1.875, 2, 2.15, 2.25, 2.4] if sweep else [1, 2]
+    qualities = [.7, .88, 1] if sweep else [.86]
+    errors = page.evaluate("""async ([scales,qualities])=>{
+      async function shot(scroll,options){
+        const img=new Image();
+        img.src=testShot({detail:true,scroll,...options});
+        await img.decode();
+        const px=imagePixels(img);
+        return Lineage.find(px).map(s=>({...s,art:Portraits.read(px,s.face)}));
+      }
+      const orders=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+      const errors=[];
+      for(const scale of scales)for(const quality of qualities){
+        const frames=[];
+        for(const y of [0,324,616])frames.push(await shot(y,{scale,quality}));
+        for(const order of orders){
+          const groups=Lineage.merge(order.map(i=>frames[i]));
+          const roles=groups.map(g=>g.best.role);
+          const counts=groups.map(g=>g.best.cards.length);
+          if(roles.join()!=="0,1,2"||counts.join()!=="11,11,14"||
+            !groups[2].best.cards.at(-1).starCut){
+            errors.push(["detail",scale,quality,order,roles,counts]);
+          }
+        }
+      }
+      // Identical names, different illustrations. Two distinct roles must survive
+      // even if their portraits match and they have common secrets.
+      const patterns=[[0,1,2],[0,0,2],[0,1,0],[0,0,0],[0,1,1],[1,1,0],[2,2,2],[3,3,1]];
+      for(const scale of (scales.length>2?[.75,1,1.5,2]:[1])){
+        for(const faces of patterns){
+          const frames=[];
+          for(const y of [0,324,616])frames.push(await shot(y,{scale,faces,names:["リオ","リオ","リオ"]}));
+          const groups=Lineage.merge(frames);
+          if(groups.length!==3){errors.push(["merge",scale,faces]);continue;}
+          const refs=groups.map(g=>g.best.art);
+          const pairs=refs.slice(1).map(x=>Portraits.judge(refs[0],x).same);
+          if(pairs.some((same,i)=>same!==(faces[0]===faces[i+1])))errors.push(["art",scale,faces,pairs]);
+        }
+      }
+      return errors;
+    }""", [scales, qualities])
+    assert not errors, errors[:10]
+    print(f"Detail tab: {len(scales)*len(qualities)} combinations, six upload orders, portraits OK")
+
+
+def test_family(page):
+    images = [picture(page, f"detail-{offset}.jpg",
+                      "{detail:true,scroll:" + str(offset) + "}") for offset in (0, 324, 616)]
+
+    def check(expected):
+        before, after, penalty, scores, common = page.evaluate("""()=>{
+          const r=computeResult();
+          return [r.beforePenalty,r.total,r.family.penalty,r.scores.map(s=>s.total),r.common];
+        }""")
+        assert penalty == expected and after == max(0, before - expected), (before, after, penalty)
+        assert page.inner_text("#score-num") == f"{after:.1f}"
+        assert page.inner_text("#live-num") == f"{after:.1f}"
+        assert page.locator(".family-penalty").count() == (1 if expected else 0)
+        return scores, common
+
+    def choose(index, value):
+        page.select_option(f'[data-same="{index}"]', value)
+
+    page.tap('[data-mode="family"]')
+    page.tap("[data-manage-art]")
+    page.set_input_files("[data-art-files]", [images[0], images[2]])
+    page.wait_for_selector("[data-register]:enabled")
+    assert page.locator(".art-choices input").count() == 3
+    page.locator(".art-choices input").nth(1).check()
+    page.locator(".art-choices input").nth(2).check()
+    page.tap("[data-register]")
+    assert page.is_hidden("#guide")
+    assert page.evaluate("Portraits.groups()[0].refs.length") == 2
+    page.tap("[data-manage-art]")
+    page.tap("[data-forget]")
+    page.tap("[data-forget]")
+    page.tap("#guide form button")
+    page.set_input_files('[data-file="0"]', [images[2], images[0], images[1]])
+    page.wait_for_selector('[data-capture="confirm"]')
+    assert [page.input_value(f'[data-role="{i}"]') for i in range(3)] == ["0", "1", "2"]
+    assert page.locator(".candidate").count() == 3
+    page.tap('[data-capture="confirm"]')
+    page.wait_for_selector("#kinship", timeout=180000)
+    family = page.evaluate("slots.map(s=>[s.name,s.secrets.map(c=>[c.name,c.yellow,c.pink])])")
+    print("Detail tab OCR:", [(s[0], len(s[1])) for s in family])
+    assert [s[0] for s in family] == ["リオ", "カイ", "レオン"], family
+    expected = page.evaluate(r"""()=>{
+      let expected;
+      testShot({detail:true,items:items=>{
+        expected=items.map(i=>i.cards.map(([_,name,r])=>[
+          name.replace(/\s/g,"").replace("育成論友人","育成論・友人"),
+          typeof r==="number"?r:r.split("y").length-1,
+          typeof r==="number"?0:r.split("p").length-1]));
+        return items;
+      }});
+      return expected;
+    }""")
+    assert [s[1] for s in family] == expected, family
+    assert page.evaluate("slots[2].secrets.slice(-2).every(s=>s.needCheck)")
+    assert page.evaluate("slots[2].secrets[11].cat==='solomon'")
+    baseline = check(0)
+    for i in (1, 2):
+        page.fill(f'[data-monster-name="{i}"]', family[0][0])
+        assert check(0) == baseline
+        choose(i, "same")
+        assert check(10) == baseline
+        choose(i, "different")
+        assert check(0) == baseline
+    choose(1, "same")
+    choose(2, "same")
+    assert check(25) == baseline
+    page.tap('[data-portrait="1"]')
+    assert page.is_visible("#guide img")
+    page.tap("#guide form button")
+    page.tap("[data-manage-art]")
+    assert page.locator("[data-register]").bounding_box()["width"] > 200
+    alternate = picture(page, "alternate.jpg", "{detail:true,faces:[3,1,2]}")
+    page.set_input_files("[data-art-files]", alternate)
+    page.wait_for_selector("[data-register]:enabled")
+    assert page.locator(".art-choices input").count() == 4
+    page.locator(".art-choices input").last.check()
+    page.fill("[data-group-title]", "テスト")
+    page.tap("[data-register]")
+    assert page.is_hidden("#guide")
+    assert page.evaluate("Portraits.groups()[0].refs.length") == 4
+    assert page.inner_text("#kinship").count("登録が一致") == 2
+    assert check(25) == baseline
+    page.tap('[data-nav="export"]')
+    page.wait_for_selector("#export-img")
+    page.tap("#export-close")
+    # Reload tests persistent grouping without relying on the monsters' names.
+    page.reload()
+    page.tap('[data-mode="family"]')
+    page.set_input_files('[data-file="0"]', images)
+    page.tap('[data-capture="confirm"]')
+    page.wait_for_selector("#kinship", timeout=180000)
+    assert check(25) == baseline
+    choose(1, "different")
+    assert check(10) == baseline
+    page.tap("[data-manage-art]")
+    page.tap("[data-forget]")
+    page.tap("[data-forget]")
+    page.tap("#guide form button")
+    assert check(0) == baseline
+    page.tap('[data-nav="home"]')
+    page.tap('[data-mode="single"]')
+    page.set_input_files('[data-file="0"]', images[1])
+    page.wait_for_selector(".candidate")
+    assert page.locator(".candidate").count() == 2
+    page.tap('[data-capture="one"][data-index="0"]')
+    page.wait_for_selector("#score-num", timeout=150000)
+    assert page.evaluate("slots[0].secrets.map(c=>[c.name,c.yellow,c.pink])") == family[1][1]
+    assert page.evaluate("computeResult().family===null && !document.querySelector('#kinship')")
+    page.tap('[data-nav="home"]')
+    page.tap('[data-mode="family"]')
+    page.tap('[data-nav="manual"]')
+    for i in range(3):
+        page.locator(f'.quick button[data-slot="{i}"]').first.tap()
+    check(0)
+    choose(1, "same")
+    check(10)
+    choose(2, "same")
+    check(25)
+    assert page.inner_text("#score-num") == "0.0"
+    page.tap('[data-nav="home"]')
+    print("Detail OCR, visual grouping, corrections, reload, floor, single and manual modes OK")
+
+
 def test_nobles(page):
     errors = page.evaluate("""async ()=>{
       const worker=await ensureOCRWorker();
@@ -273,6 +443,7 @@ def test_nobles(page):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sweep", action="store_true")
+    parser.add_argument("--detail", action="store_true", help="Only test the transmission tab and the family score")
     args = parser.parse_args()
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=ROOT))
     Thread(target=server.serve_forever, daemon=True).start()
@@ -287,10 +458,14 @@ def main():
                 urlsplit(req.url).hostname not in [None, "127.0.0.1"] or req.method != "GET" else None)
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.add_script_tag(path=ROOT / "tests" / "fixture.js")
-        test_layout(page, args.sweep)
-        test_ui(page)
-        if args.sweep:
-            test_nobles(page)
+        if not args.detail:
+            test_layout(page, args.sweep)
+            test_ui(page)
+            if args.sweep:
+                test_nobles(page)
+            page.tap('[data-nav="home"]')
+        test_detail_layout(page, args.sweep)
+        test_family(page)
         assert not errors, errors
         browser.close()
     server.shutdown()

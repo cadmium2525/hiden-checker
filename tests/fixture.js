@@ -1,10 +1,11 @@
 // Synthetic input for browser tests. No screenshots or account data are stored.
 // Coordinates are in a 591 x 1280 viewport, before scaling and scrolling.
-function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=false,blank=false}={}) {
+function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=false,blank=false,detail=false,faces=[0,1,2],names=["リオ","カイ","レオン"]}={}) {
   const palettes={
     status:["#6898c8","#c3deff","ステータス"],apt:["#75af39","#c8f7a6","適性"],
     skill:["#ca505c","#ffcbca","技"],white:["#969694","#f5f5f5","大会"],
     noramon:["#e9b841","#ffefc3","ノラモン"],boss:["#e48110","#ffd03b","ボスモン"],
+    faction:["#04a953","#a1fbd3","陣営"],solomon:["#ff7550","#ffc28d","ソロモン"],
     road:["#b20c09","#f52324","ロード"],noble:["#1f7fe0","#88e3fa","ノーブル"]
   };
   const common=[
@@ -72,12 +73,67 @@ function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=fal
     const color=kind==="noble"?"#fff":"#472c10";
     lines.forEach((l,j)=>{
       const yy=y+h*.49+(j-(lines.length-1)/2)*h*.26;
-      text(l,x+w/2,yy,color,13.3,"center",kind==="noble"?"#0455ab":"#fff");
+      text(l,x+w/2,yy,color,detail?15.3:13.3,"center",kind==="noble"?"#0455ab":"#fff");
     });
     for(let k=0;k<3;k++) {
       const code=typeof value==="number"?(k<value?"y":"g"):value[k];
       star(x+w*.5+(k-1)*w*.125,y+w*.35,({y:"#ffc600",g:"#cbcbcb",p:"#f45d91"})[code]);
     }
+  }
+  function icon(cx,cy,r,id){
+    // Distinct synthetic portraits, with a common border and small rank badge.
+    ctx.save();ctx.translate(cx,cy);ctx.scale(r/22,r/22);
+    ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.clip();
+    rect(-22,-22,44,44,["#262c46","#ff9c21","#da346f","#56a6ad"][id]);
+    rect(-15,-14,30,35,["#4a426c","#9e2f02","#312767","#183f65"][id],13);
+    rect(-10,-7,20,21,"#ffdab3",9);
+    rect(-7,-3,4,5,"#2b1730");rect(3,-3,4,5,"#2b1730");
+    rect(-16,-17,15+id*4,13,["#111022","#fcc335","#551368","#1495a5"][id],4);
+    ctx.restore();
+  }
+  if(detail){
+    const data=[
+      [["status","かしこさ",2],["apt","中距離適性",3],["skill","近距離技（赤）",3],
+       ["white","グレイテスト4",2],["white","ワールド\nモンスターズ杯",1],["white","ウィナーズ杯",1],
+       ["white","四大大会\n完全制覇",2],["white","モンスター\nダービー",3],["noramon","フェニックス",1],
+       ["white","育成論",2],["noble","高貴なる幻霊","ppy"]],
+      [["status","丈夫さ",2],["apt","森林適性",3],["skill","遠距離技（青）",1],
+       ["faction","それぞれの育成論\n友人",2],["white","グレイテスト4",1],["white","ワールド\nモンスターズ杯",1],
+       ["white","ウィナーズ杯",2],["white","M-1グランプリ",1],["white","モンスター\nダービー",3],
+       ["road","紅華の先導者","pyy"],["noble","高貴なる獣族",1]],
+      [["status","ライフ",2],["apt","遠距離適性",2],["skill","遠距離技（緑）",2],
+       ["white","ワールド\nモンスターズ杯",1],["white","ウィナーズ杯",3],["white","M-1グランプリ",1],
+       ["white","四大大会\n完全制覇",2],["white","桔梗賞\n制覇",1],["white","六英雄杯・紅",1],
+       ["boss","ムー",2],["white","育成論",2],["solomon","ソロモンの鍵\n（卯月）",1],
+       ["road","紅華の先導者","ppy"],["noble","高貴なる獣族","pyy"]]
+    ];
+    rect(0,0,591,1280,"#261c15");rect(4,153,583,992,"#fffadd",22);
+    rect(4,153,583,50,"#6b5a41",15);text("モンスター詳細",296,177,"white",21);
+    rect(4,203,583,320,"#94c29a");
+    rect(4,222,237,35,"#583608",8);rect(10,229,21,21,"#363647",11);
+    text(names[0],36,238,"#fff",18,"left");rect(210,225,29,29,"#539431",14);
+    rect(254,220,236,33,"#e92018");rect(249,268,330,240,"#fff4d1",13);
+    icon(124,376,115,faces[0]);rect(20,466,180,43,"#161833",12);
+    for(let k=0;k<4;k++)rect(23+k*141,535,122,39,k===2?"#ff9f18":"#f7d693",9);
+    text("伝授",367,554,"#fff",20,"center","#88441a");
+    rect(567,582,8,459,"#746953",4);
+    rect(567,582+scroll*.43,8,196,"#feebae",4);
+    ctx.save();ctx.beginPath();ctx.rect(15,582,545,460);ctx.clip();
+    text("秘伝",278,593-scroll,"#553311",16);text("伝授元秘伝",278,917-scroll,"#553311",17);
+    const roster=data.map((cards,i)=>({name:names[i],cards,face:faces[i]}));
+    (items?items(roster):roster).forEach(({name,cards,face},i)=>{
+      const y=[576,944,1275][i]-scroll;
+      if(i){
+        rect(47,y,496,25,"#563010",12);icon(46,y+7,22,face);
+        rect(24,y+26,42,9,"#222222",4);text("MF",61,y-9,"#fff",10,"center","#881466");
+        text(String(i),78,y+12,"#fff",16,"left");text("体目",92,y+12,"#fff",16,"left");
+        text(name,135,y+12,"#fff",16,"left");
+      }
+      cards.forEach((c,k)=>card(30+k%3*171.5,y+40+Math.floor(k/3)*71.75,164.5,c));
+    });
+    ctx.restore();
+    rect(214,1060,164,64,"#f1cf79",10);text("とじる",296,1090,"#492f11",21);
+    return cv.toDataURL(quality===1?"image/png":"image/jpeg",quality);
   }
   function section(item){
     const {name,color,parent,cards,noBar}=item;

@@ -10,6 +10,7 @@ const Capture=(()=>{
     for(const url of photo.urls){edits.delete(url);URL.revokeObjectURL(url);}
   }
   function reset(){
+    Family.reset();
     photos.forEach(release);
     photos.length=0;
     groups=[];roles=[];split=false;individual=false;pickingSlot=null;
@@ -39,6 +40,31 @@ const Capture=(()=>{
     cv.getContext("2d").drawImage(source,rect.x0,rect.y0,w,h,0,0,cv.width,cv.height);
     return cv;
   }
+  async function loadFile(file){
+    const url=URL.createObjectURL(file);
+    try{
+      const img=await decode(url);
+      // 複数枚を読み込んでも、全画面のRGBAデータは処理中の1枚分に抑える。
+      return area(img,{x0:0,x1:img.naturalWidth,y0:0,y1:img.naturalHeight},1440,3600);
+    }finally{URL.revokeObjectURL(url);}
+  }
+  // 診断中の3体に含まれていない衣装違いなども、まとめて登録できる。
+  async function references(file){
+    const cv=await loadFile(file);
+    try{
+      const px=cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
+      const sections=Lineage.find(px).filter(s=>s.face);
+      const extra=sections.some(s=>s.detail&&s.role===0)?null:Detail.portrait(px);
+      if(extra)sections.unshift({face:extra,role:0});
+      if(!sections.length&&Math.abs(cv.width/cv.height-1)<.18){
+        sections.push({face:{x0:0,y0:0,x1:cv.width,y1:cv.height}});
+      }
+      return sections.map((s,i)=>({
+        art:Portraits.read(px,s.face), src:area(cv,s.face,150,150).toDataURL(),
+        label:s.role!=null?slotLabel(s.role):"候補"+(i+1)
+      })).filter(ref=>ref.art);
+    }finally{cv.width=cv.height=1;}
+  }
   function bitmapURL(photo,canvas,type="image/png"){
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
       canvas.width=canvas.height=1;
@@ -51,31 +77,49 @@ const Capture=(()=>{
     return {...rect,x0:rect.x0-bounds.x0,x1:rect.x1-bounds.x0,
       y0:rect.y0-bounds.y0,y1:rect.y1-bounds.y0};
   }
+  // 詳細の親だけは、左上の固定された名前欄をカードのすぐ上に移す。
+  // ステータスや他の個体を結果画像に含めず、名前も原寸のままOCRに渡す。
+  function sectionImage(cv,part){
+    const {bar,bounds,heading,cards}=part;
+    let image=area(cv,bounds),targetBar=offset(bar,bounds);
+    const localCards=cards.map(c=>offset(c,bounds));
+    if(part.detail&&part.role===0){
+      const label=area(cv,heading);
+      const joined=document.createElement("canvas");
+      joined.width=image.width;joined.height=label.height+image.height;
+      const ctx=joined.getContext("2d");
+      ctx.fillStyle="#fffadd";ctx.fillRect(0,0,joined.width,joined.height);
+      ctx.drawImage(label,0,0);ctx.drawImage(image,0,label.height);
+      for(const c of localCards){c.y0+=label.height;c.y1+=label.height;}
+      targetBar=offset(bar,heading);
+      image=joined;
+    }
+    return {image,det:{cards:localCards,targetBar,clipped:part.clipped,detail:part.detail}};
+  }
   async function inspect(file){
     const photo={urls:[],sections:[]};
     try{
-      const url=objectURL(photo,file);
-      const img=await decode(url);
-      // 高解像度写真を数枚選んでも全画面のRGBAデータを保持し続けない。
-      const cv=area(img,{x0:0,x1:img.naturalWidth,y0:0,y1:img.naturalHeight},1440,3600);
+      const cv=await loadFile(file);
       const px=cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
       const full={x0:0,x1:px.width,y0:0,y1:px.height};
       photo.thumb=await bitmapURL(photo,area(cv,full,116,162),"image/jpeg");
       const found=Lineage.find(px);
       if(!found.length){
-        // 個体別のモンスター詳細・伝授タブ等、一覧の見出しがない従来形式。
-        const det=detectCards(px.data,px.width,px.height);
+        // 伝授タブで前の個体の末尾しかない場合は、固定の親に割り当てない。
+        const det=Detail.portrait(px)?{cards:[],detail:true}:detectCards(px.data,px.width,px.height);
         const capture=await bitmapURL(photo,area(cv,full));
         photo.sections.push({photo,det,cards:det.cards,capture,
           heading:det.cards.length?await cardStrip(photo,cv,det.cards):photo.thumb});
       }
       for(const part of found){
         const {bar,bounds,cards}=part;
-        const heading=bar?await bitmapURL(photo,area(cv,{...bounds,x1:bar.x1,y1:cards[0].y0},700)):
+        const heading=bar?await bitmapURL(photo,area(cv,part.heading||{...bounds,x1:bar.x1,y1:cards[0].y0},700)):
           await cardStrip(photo,cv,cards);
-        const capture=await bitmapURL(photo,area(cv,bounds));
-        const det={cards:cards.map(c=>offset(c,bounds)),targetBar:offset(bar,bounds),clipped:part.clipped};
-        photo.sections.push({...part,photo,det,heading,capture});
+        const {image,det}=sectionImage(cv,part);
+        const capture=await bitmapURL(photo,image);
+        const avatar=part.face?await bitmapURL(photo,area(cv,part.face,192,192)):null;
+        const portrait=Portraits.read(px,part.face);
+        photo.sections.push({...part,photo,det,heading,capture,avatar,portrait});
       }
       cv.width=cv.height=1;
       return photo;
@@ -98,6 +142,13 @@ const Capture=(()=>{
     // 4体以上のときは、重複の見落としがあっても先頭3体で採点してしまわないようにする。
     const readable=groups.filter(g=>g.best.cards.length);
     if(readable.length>3){roles=groups.map(()=>-1);return;}
+    if(readable.length&&readable.every(g=>g.best.detail&&g.best.role!=null)){
+      const known=readable.map(g=>g.best.role);
+      if(new Set(known).size===known.length){
+        roles=groups.map(g=>g.best.cards.length?g.best.role:-1);
+        return;
+      }
+    }
     // スクロール後の祖父母だけの1枚を先に選んでも、先頭の個体を親にしない。
     let nextRole=readable.length<=2&&readable.every(g=>g.best.indented)?1:0;
     roles=groups.map(g=>g.best.cards.length&&nextRole<3?nextRole++:-1);
@@ -128,15 +179,15 @@ const Capture=(()=>{
     display(`<section class="screen picker ${single?"solo":"trio"}">
       ${pageHeading(title,"戻る")}
       <div class="game-panel pick-body">
-        <h2>${single?"採点したい個体のスクショ":"秘伝一覧をまとめて読み取り"}</h2>
-        <p class="hint">${single?"複数の個体が写っている場合は、次の画面で1体選べます。":"3体が1枚に収まらないときは、同じ個体の名前が重なるようにスクロールして撮影してください。"}</p>
+        <h2>${single?"採点したい個体のスクショ":"3体の秘伝を読み取り"}</h2>
+        <p class="hint">${single?"複数の個体が写っている場合は、次の画面で1体選べます。":"「秘伝一覧」または「モンスター詳細」の伝授タブで、親と伝授元2体の秘伝を撮影してください。スクロールして撮った画像も使えます。"}</p>
         <button class="pick-single" data-pick="0" data-drop="0">
           ${single?'<img class="mascot" src="assets/photo.webp" alt="">':'<span class="family"><span class="sprite"></span></span>'}
           <span class="cta">${pictureIcon}${single?"画像を選択":"画像をまとめて選択"}</span>
-          <span class="sb">${single?"秘伝一覧・モンスター詳細に対応":"1〜3枚まで・重なった個体は自動で整理"}</span>
+          <span class="sb">${single?"秘伝一覧・モンスター詳細に対応":"1〜3枚・重複は自動で整理"}</span>
         </button>
         <p class="drop-hint">ドラッグ＆ドロップでも選べます</p>
-        ${single?"":'<button class="switch-pick" data-capture="individual">1体ずつ別の画像で選ぶ →</button>'}
+        ${single?"":'<button class="switch-pick" data-capture="individual">1体ずつ別の画像で選ぶ →</button><button class="art-library" data-manage-art>イラストの登録・管理 〉</button>'}
         <div class="pick-foot">${manual()}${ocrStatus()}</div>
       </div>
     </section>`);
@@ -169,7 +220,7 @@ const Capture=(()=>{
     const s=g.best;
     const label=individual?slotLabel(pickingSlot):`${photos.indexOf(s.photo)+1}枚目`;
     const count=s.cards.length;
-    const note=s.clipped?"下に続く可能性あり":!count?"検出できません":g.parts.length>1?"重複を統合":"";
+    const note=s.clipped?(s.cards.some(c=>c.starCut)?"星の一部が見切れ":"下に続く可能性あり"):!count?"検出できません":g.parts.length>1?"重複を統合":"";
     const content=`<span class="candidate-info">
       <img src="${s.heading}" alt="${label}の候補${i+1}" class="${s.bar?"name-band":"card-strip"}">
       <span class="candidate-meta">${label}・秘伝${count}件 ${note?`<b class="${s.clipped||!count?"warning":""}">${note}</b>`:""}</span>
@@ -216,7 +267,7 @@ const Capture=(()=>{
         <p class="hint">${description}</p>
         ${merged?`<p class="merge-note">✓ ${photos.length}枚の画像から重なりを除き、${readable}体に整理しました</p>`:""}
         <div class="candidates">${groups.map((g,i)=>candidate(g,i,single)).join("")}</div>
-        ${clipped?`<p class="capture-error">見切れた秘伝は採点されません。${individual||photos.length>=maxPhotos?"下段まで写った画像を選んでください。":"名前から下段まで写った画像を追加できます。"}</p>`:""}
+        ${clipped?`<p class="capture-error">下段に見切れがあります。${individual||photos.length>=maxPhotos?"結果画面で秘伝名と星を確認してください。":"続きの画像を追加するか、結果画面で秘伝名と星を確認してください。"}</p>`:""}
         ${single?"":`<button class="cta" data-capture="confirm" ${missing?"disabled":""}>${missing?assigned+" / 3体を選択中":"この3体を診断"}</button>`}
         ${options}
         <div class="pick-foot">${manual()}${ocrStatus()}</div>
@@ -231,6 +282,8 @@ const Capture=(()=>{
     slot.imgEl=img;
     slot.imgURL=s.capture;
     slot.det=s.det;
+    slot.avatar=s.avatar;
+    slot.portrait=s.portrait;
     if(edits.has(s.capture))Object.assign(slot,edits.get(s.capture));
     slot.merged=group.parts.length>1;
   }
@@ -309,13 +362,13 @@ const Capture=(()=>{
     app.querySelector(`[data-role="${i}"]`).focus({preventScroll:true});
     window.scrollTo(0,top);
   }
-  return {reset,pick,add,act,setRole,canReview};
+  return {reset,pick,add,act,setRole,canReview,references};
 })();
 
-function showCapture(src,title){
+function showCapture(src,title,isPortrait=false){
   guide.querySelector("h2").textContent=title;
   const img=new Image();
-  img.src=src;img.alt=title;img.className="source-preview";
+  img.src=src;img.alt=title;img.className="source-preview"+(isPortrait?" portrait-large":"");
   guide.querySelector(".guideBody").replaceChildren(img);
   guide.showModal();guide.scrollTop=0;
 }

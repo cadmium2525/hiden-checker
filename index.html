@@ -140,7 +140,10 @@ a{color:var(--teal)}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
 </style>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="screens.css?v=2">
+<link rel="stylesheet" href="screens.css?v=3">
+<script src="portraits.js"></script>
+<script src="family.js"></script>
+<script src="detail.js"></script>
 <script src="lineage.js"></script>
 <script src="capture.js"></script>
 <script src="card-shapes.js"></script>
@@ -162,11 +165,13 @@ a{color:var(--teal)}
   <p>「モンスター詳細」の伝授タブ、または「秘伝一覧」で、秘伝名と星が隠れないように撮影してください。</p>
   <h3>2　診断モードと画像を選択</h3>
   <p><b>単体採点</b>　複数の名前が見つかった場合は、顔と名前を確認し、採点したい1体を選んでください。1体だけなら自動で読み取ります。</p>
-  <p><b>親・祖父母採点</b>　「秘伝一覧」のスクショを1〜3枚選びます。1枚に収まらないときは、同じ名前が重なるようにスクロールし、各個体の名前から最後の星までを少なくとも1枚に収めてください。</p>
+  <p><b>親・祖父母採点</b>　スクショを1〜3枚まとめて選べます。「モンスター詳細」の伝授タブでは上部のモンスターが親、伝授元の1体目と2体目が祖父母です。下の欄をスクロールして、各個体の先頭から最後の星までを撮影してください。「秘伝一覧」の画像も使えます。</p>
   <p>同じ個体が重なる場合は、より多くのカードが写った方を使います。顔や秘伝が似ている場合は「重複を分けて確認」で見直せます。3体の役割を確認して「この3体を診断」を押してください。個体別の画像は「1体ずつ別の画像で選ぶ」でも選べます。</p>
   <h3>3　読み取り結果を確認</h3>
   <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。「保存画像に読み取り元の画像を含める」をオフにすると、スクショの代わりに秘伝一覧を載せます。</p>
-  <p class="note">画像はこの端末内で処理します。ページを閉じると入力内容は消えます。</p>
+  <h3>4　親と同じモンスターか確認</h3>
+  <p>判定にはイラストを使います。立ち絵とアイコンで絵柄が違うときや手入力のときは「親との一致」で「同じ」または「別」を選べます。判定できない場合は減点しません。衣装違いなどは「イラストの登録・管理」で同じグループにできます。</p>
+  <p class="note">画像はこの端末内で処理します。自分で登録したグループ名とイラストの特徴だけがブラウザに残ります。</p>
 </template>
 <div class="wrap"><main id="app" tabindex="-1"></main></div>
 <div class="toast" id="toast" role="status"></div>
@@ -199,6 +204,7 @@ a{color:var(--teal)}
       </tbody></table>
       <p><b>核なし補正：</b>四大大会完全制覇・四大大会制覇の<b>どちらもない</b>個体は、ノーブル等が強くても土台がないものとして、カテゴリ合計（素点）に<b>×0.45</b>を掛けたものが総合点になります（例：素点45.6点→20.5点）。個別四大だけでは補正は外れません。親祖父母モードでは各個体の単体点に補正を掛けてから平均し、共通秘伝の点数には掛けません。カテゴリ内訳と秘伝ごとの点数は補正前の素点で表示します。</p>
       <p>ロード秘伝・ソロモン秘伝は表示のみで0点（採点対象外）。</p>
+      <p><b>親との一致</b>　親と祖父母の片方が同じモンスターなら総合点から10点、3体すべて同じなら合計25点を引きます。最低は0点です。祖父母同士だけの一致は減点しません。個体ごとの点数と共通秘伝の点数は変わりません。</p>
       <p><b>親祖父母モード：</b>3体の単体点平均を75点分、共通秘伝を25点分。共通は大会秘伝のみ（EXトレ・シナリオ・陣営・ノーブル・技・適性・ステータス・ボスモン・ノラモン・モン類・ロードは数えない）。同じモンスターではシナリオ秘伝と陣営秘伝は共存できず合わせて1つまでですが、別々のモンスターがそれぞれ持つことはできます（共通秘伝には数えません）。★数が違っても同名なら共通。同じモンスターが四大大会完全制覇と四大大会制覇の両方を持つことはなく、別々のモンスターがそれぞれ完全制覇／制覇を持っていても、その2つは共通秘伝になりません（大会秘伝総数でも同じモンスターで二重に数えません）。重みは完全制覇10・制覇8.5・モンダビ6・個別四大3・中堅大会2.2・弱い大会1.4（3体共通は満額、2体共通は45%）、共通点＝25×(1−exp(−raw/18))。</p>
       <p class="note">秘伝一覧は <a href="https://line-monster-farm-tetteikouryaku.com/ikusei/hiden-kouka.html" target="_blank" rel="noopener">秘伝効果一覧（LINEモンスターファーム徹底攻略）</a> を基にしています。スクショ認識はブラウザ内で行い、画像は外部送信しません。認識結果は必ず確認・修正してください。</p>
 </template>
@@ -255,6 +261,7 @@ add("ラブカ","noramon","",["ラプカ"]);
 add("晧白の先導者","road","",["暗白の先導者","皓白の先導者"]);
 ["紅華","蒼空","深翠","陽光","漆黒"].forEach(function(n){add(n+"の先導者","road");});
 add("ロード秘伝","road");
+add("ソロモンの鍵（卯月）","solomon","",["ソロモンの鍵卯月"]);
 add("ソロモン秘伝","solomon");
 const DICT_MAP={}; DICT.forEach(function(d){DICT_MAP[d.name]=d;});
 const CAT_LABEL={noble:"ノーブル",tournament:"大会",scenario:"シナリオ",faction:"陣営",ex:"EXトレ",
@@ -511,7 +518,10 @@ function computeResult(){
     common=commonScore(slots.map(function(sl){return sl.secrets;}));
     total=avg*0.75+common.points;
   }
-  return {idx:idx,scores:scores,total:Math.min(100,total),common:common,avg:avg};
+  const family=mode==="family"?Family.calculate():null;
+  const beforePenalty=Math.min(100,total);
+  total=Math.max(0,beforePenalty-(family?.penalty||0));
+  return {idx,scores,total,common,avg,beforePenalty,family};
 }
 function rankOf(total){
   return total>=90?"Sランク":total>=80?"Aランク":total>=70?"Bランク":
@@ -616,6 +626,7 @@ function evalSingle(res){
 function evalFamily(res){
   const ms=[0,1,2].map(monsterMetrics);
   const common=res.common,good=[],bad=[];
+  if(res.family.penalty)bad.push({p:110,k:"親との一致",t:res.family.reason+"（−"+res.family.penalty+"点）"});
   const avgCats={};
   ALLOC.forEach(function(a){
     avgCats[a[0]]=res.scores.reduce(function(s,x){return s+x.cats[a[0]];},0)/3;
@@ -668,12 +679,15 @@ document.querySelectorAll("[data-guide]").forEach(btn=>{
     guide.querySelector("h2").textContent=btn.textContent;
     const body=guide.querySelector(".guideBody");
     body.replaceChildren(document.getElementById(how?"how":"criteria-template").content.cloneNode(true));
-    if(!how)body.insertAdjacentHTML("afterbegin","<p>単体は各カテゴリの合計で100点満点。親・祖父母は3体の平均で75点、共通秘伝で25点です。</p>");
+    if(!how)body.insertAdjacentHTML("afterbegin","<p>親・祖父母採点は、3体の平均で75点、共通秘伝で25点。親と片方が同じなら−10点、3体とも同じなら−25点です。祖父母同士だけの一致は減点しません。</p>");
     guide.showModal();
     guide.scrollTop=0;
   };
 });
 guide.onclick=e=>{if(e.target===guide)guide.close();};
+guide.addEventListener("close",()=>{
+  if(!guide.open)guide.querySelector(".guideBody").replaceChildren();
+});
 let includeImages=true;
 function renderHome(){
   includeImages=true;
@@ -694,7 +708,7 @@ function renderHome(){
       <button class="mode family" data-mode="family">
         <span class="sprite"></span>
         <strong>親・祖父母採点</strong>
-        <span class="description">秘伝一覧から3体と共通秘伝を評価</span>
+        <span class="description">3体の秘伝と共通秘伝を評価</span>
         <span class="cta">スクショ1〜3枚で始める</span>
       </button>
     </div>
@@ -704,7 +718,7 @@ function renderHome(){
   window.scrollTo(0,0);
 }
 function clearSlot(sl){
-  sl.det=null;sl.merged=false;
+  sl.det=null;sl.merged=false;sl.avatar=null;sl.portrait=null;
   sl.name="";sl.secrets=[];sl.imgURL=null;sl.imgEl=null;sl.ocrMsg="";sl.ocrErr=false;
 }
 function chooseMode(m){
@@ -804,6 +818,7 @@ function heroHTML(res,animate){
     </div>
     <div class="hero-chips">${stats}</div>
     ${indiv}
+    ${res.family?.penalty?`<div class="correction family-penalty">${Family.summary(res)}</div>`:""}
     ${core?`<div class="correction">核なし補正 ×0.45（${single?"素点 "+fmt(sc.rawTotal)+"点":core+"体に適用"}）</div>`:""}
   </section>`;
 }
@@ -836,7 +851,7 @@ const FREE_CATS=[
  ["scenario|allstat","シナリオ"],["scenario|top","シナリオ（最上位級）"],["faction|","陣営"],["ex|","EXトレ"],
  ["skill|","技"],["aptDist|","距離適性"],["aptTerrain|","地形適性"],["status|","ステータス"],
  ["noble|","ノーブル"],["boss|","ボスモン"],["noramon|","ノラモン"],["monrui|","モン類"],
- ["road|","ロード（対象外）"],["other|","その他（0点）"]
+ ["road|","ロード（対象外）"],["solomon|","ソロモン（対象外）"],["other|","その他（0点）"]
 ];
 // 不確かな行だけ、該当カードを元の画像から等比で表示する。
 function evidenceHTML(i,s){
@@ -945,6 +960,7 @@ function renderResult(animate,addedSlot=-1){
       </button>
     </div>
     ${hasImage && firstMissing===undefined?`<label class="include"><input type="checkbox" id="include-images" ${includeImages?"checked":""}>保存画像に読み取り元の画像を含める</label>`:""}
+    ${Family.panel(res)}
     ${evalHTML(res)}
     ${commonNamesHTML(res)}
     <div class="ocr-zone game-panel">
@@ -1009,6 +1025,8 @@ function updateDynamic(){
   if(hero)hero.outerHTML=heroHTML(res,false);
   const ev=document.getElementById("eval-grid");
   if(ev)ev.outerHTML=evalHTML(res);
+  const kin=document.getElementById("kinship");
+  if(kin)kin.outerHTML=Family.panel(res);
   const cz=document.getElementById("common-zone");
   if(cz)cz.outerHTML=commonNamesHTML(res);
   res.idx.forEach(function(i,k){
@@ -1068,6 +1086,12 @@ function captureError(err){
 }
 /* ============ イベント ============ */
 app.addEventListener("click",function(e){
+  if(e.target.closest("[data-manage-art]")){Family.manage();return;}
+  const art=e.target.closest("[data-portrait]");
+  if(art){
+    const i=+art.dataset.portrait;
+    showCapture(slots[i].avatar,slotDisplayName(i),true);return;
+  }
   const capture=e.target.closest("[data-capture]");
   if(capture){
     Promise.resolve(Capture.act(capture.dataset.capture,+capture.dataset.index)).catch(captureError);
@@ -1172,6 +1196,7 @@ app.addEventListener("change",function(e){
     return;
   }
   if(t.dataset.role!==undefined){Capture.setRole(+t.dataset.role,+t.value);return;}
+  if(t.dataset.same!==undefined){Family.select(+t.dataset.same,t.value);return;}
   if(t.dataset&&t.dataset.rename!==undefined){
     const i=+t.dataset.rename,sl=slots[i];
     const s=findSecret(i,+t.dataset.id);
@@ -1518,14 +1543,15 @@ monrui:function(d){return d.cat==="monrui";},
 noramon:function(d){return d.cat==="noramon";},
 boss:function(d){return d.cat==="boss";},
 road:function(d){return d.cat==="road";},
+solomon:function(d){return d.cat==="solomon";},
 faction:function(d){return d.cat==="faction";},
 white:function(d){return d.cat==="tournament"||d.cat==="scenario"||d.cat==="faction"||d.cat==="ex";},
 unknown:function(){return true;}
 };
 const CARD_CAT_LABEL={status:"ステータス",apt:"適性",skill:"技",noble:"ノーブル",monrui:"モン類",
-noramon:"ノラモン",boss:"ボスモン",road:"ロード",faction:"陣営",white:"白秘伝",unknown:"秘伝"};
+noramon:"ノラモン",boss:"ボスモン",road:"ロード",solomon:"ソロモン",faction:"陣営",white:"白秘伝",unknown:"秘伝"};
 const CARD_DEFAULT={status:["status",""],apt:["aptDist",""],skill:["skill",""],noble:["noble",""],
-monrui:["monrui",""],noramon:["noramon",""],boss:["boss",""],road:["road",""],
+monrui:["monrui",""],noramon:["noramon",""],boss:["boss",""],road:["road",""],solomon:["solomon",""],
 faction:["faction",""],white:["tournament","weak"],unknown:["other",""]};
 
 function detectBrownBars(data,w,h){
@@ -1569,6 +1595,7 @@ if(g>b&&b>r&&r<195)return "faction"; // ミント緑（陣営）
 if(g>r&&g>b)return "apt"; // 薄緑（適性）
 if(r>g+90&&Math.abs(g-b)<45)return "road"; // 赤
 if(r-b>125&&g-b>95)return "boss"; // 橙
+if(r-g>38&&g-b>37&&b>90&&g<211)return "solomon"; // サーモン色
 if(r>g+35&&Math.abs(g-b)<40)return "skill"; // 薄ピンク
 if(r>235&&g>215&&b>140&&b<215)return "noramon"; // 薄黄
 return "unknown";
@@ -1582,10 +1609,12 @@ const out=[];
 for(let k=-1;k<=1;k++){
 const sx=Math.round(cx+k*sp),sy=Math.round(cy);
 const cnt={yellow:0,pink:0,gray:0};
+let sampled=0;
 for(let y=sy-rad;y<=sy+rad;y++){
 for(let x=sx-rad;x<=sx+rad;x++){
 if(x<0||y<0||x>=w||y>=h)continue;
 if((x-sx)*(x-sx)+(y-sy)*(y-sy)>rad*rad)continue;
+sampled++;
 const p=(y*w+x)*4,r=data[p],g=data[p+1],b=data[p+2];
 if(r>215&&g>145&&g<235&&b<105&&(r-b)>130)cnt.yellow++;
 else if(r>215&&g>70&&g<185&&b>115&&b<225&&(r-g)>60)cnt.pink++;
@@ -1594,7 +1623,10 @@ else if(Math.abs(r-g)<28&&Math.abs(g-b)<28&&r>120&&r<225)cnt.gray++;
 }
 let best="gray",bestN=-1;
 ["yellow","pink","gray"].forEach(function(t){if(cnt[t]>bestN){bestN=cnt[t];best=t;}});
-out.push(bestN>rad*rad*0.5?best:"unknown");
+// 伝授タブ最下段の星は上半分しか写らないことがある。見える画素だけで
+// 暫定値を出し、必ず確認用の元画像と一緒に表示する。
+const threshold=card.y1>h ? Math.max(2,sampled*.095) : rad*rad*.5;
+out.push(bestN>threshold?best:"unknown");
 }
 return out;
 }
@@ -1860,7 +1892,7 @@ if(top.best<1&&(!accept||top.best<.72||margin<.08)){
 }
 const yellow=card.stars.filter(function(s){return s==="yellow";}).length;
 const pink=card.stars.filter(function(s){return s==="pink";}).length;
-const starUnknown=card.stars.some(function(s){return s==="unknown";});
+const starUnknown=card.starCut||card.stars.some(function(s){return s==="unknown";});
 const candidates=options.slice(0,top.entry.name.length>8?4:6);
 let result;
 if(accept){
@@ -2064,6 +2096,7 @@ function buildExportImage(field,trophy){
     if(sc.coreMissing)info.push("核なし補正　素点 "+fmt(sc.rawTotal)+"点 × 0.45 ＝ "+fmt(sc.total)+"点");
   }else{
     info.push("個体平均 "+fmt(res.avg)+"点 × 75% ＋ 共通秘伝 "+fmt(common.points)+" / 25点");
+    info.push(Family.summary(res));
     for(const [tier,names] of [["Ⅲ",common.list3],["Ⅱ",common.list2]]){
       info.push("共通秘伝"+tier+" "+names.length+"個"+(names.length?"　"+names.join("、"):""));
     }
