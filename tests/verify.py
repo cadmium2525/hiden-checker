@@ -29,8 +29,14 @@ def picture(page, name, options):
 def select_once(page, selector, value):
     # Replacing a select and focusing the replacement reopens the native iOS picker.
     field = page.locator(selector).element_handle()
+    field.evaluate("""el=>{
+      el.focus = (...args)=>{ el.refocused=true; HTMLElement.prototype.focus.apply(el,args); };
+    }""")
     page.select_option(selector, value)
-    assert field.evaluate("(el, value)=>el.isConnected && el.value===value", value), selector
+    assert field.evaluate("""(el, value)=>{
+      delete el.focus;
+      return el.isConnected && !el.refocused && el.value===value;
+    }""", value), selector
     field.dispose()
 
 
@@ -98,6 +104,22 @@ def test_title_matches(page):
     }""")
     assert not report["errors"], report["errors"]
     print(report["n"], "alternate-font labels without false substitutions")
+
+
+def test_name_marks(page):
+    checks = page.evaluate("""async ()=>{
+      const read=async (name,...variants)=>{
+        const worker={recognize:async()=>({data:{text:variants.shift()}})};
+        return checkVoicing(worker,document.createElement("canvas"),name);
+      };
+      return [
+        await read("バル","パル","パル","パル"),
+        await read("バル","パル","バル","パル"),
+        await read("パル","バロ","バロ","バロ"),
+        await read("パル","バル","バル","バル")
+      ];
+    }""")
+    assert checks == ["パル", "バル", "パル", "バル"], checks
 
 
 def test_layout(page, sweep):
@@ -601,6 +623,7 @@ def main():
         page.add_script_tag(path=ROOT / "tests" / "fixture.js")
         test_common(page)
         test_title_matches(page)
+        test_name_marks(page)
         if not args.detail:
             test_layout(page, args.sweep)
             test_ui(page)

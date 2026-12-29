@@ -2,16 +2,20 @@
 // 端末のフォントによる違いや小さい文字の潰れを補う。秘伝名だけを
 // 64×16の濃度分布に変換し、既知の字形と比較。アイコン・名前・星は使わない。
 const TitleMatch=(()=>{
-  const w=64,h=16,n=w*h;
-  let samples;
-  function read(data,width,card){
+  const h=16;
+  let samples,glyphs;
+  // 通常は全文を64×16で読む。1文字を照合する場合は指定位置の
+  // 16×16に絞り、横も縦も倍の密度で読む。
+  function read(data,width,card,center=0){
     const cw=card.x1-card.x0;
-    const cells=new Float32Array(n);
+    const w=center?16:64,step=center ? .0065 : .013;
+    const left=center?center-step*w/2:.084,top=center ? .188-step*h/2 : .081;
+    const cells=new Float32Array(w*h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      if(i<11&&j<3)continue; // 左上のカテゴリ札
+      if(!center&&i<11&&j<3)continue; // 左上のカテゴリ札
       for(let t=.25;t<1;t+=.5)for(let s=.25;s<1;s+=.5){
-        const x=card.x0+cw*(.084+(i+s)*.013)-.5;
-        const y=card.y0+cw*(.081+(j+t)*.013)-.5;
+        const x=card.x0+cw*(left+(i+s)*step)-.5;
+        const y=card.y0+cw*(top+(j+t)*step)-.5;
         const a=Math.floor(x),b=Math.floor(y),dx=x-a,dy=y-b;
         const k=(b*width+a)*4;
         const channel=p=>(1-dy)*((1-dx)*data[p]+dx*data[p+4])+
@@ -23,13 +27,14 @@ const TitleMatch=(()=>{
     return cells;
   }
   function decode(src){
-    const v=new Float32Array(n);
     const bytes=atob(src);
-    for(let i=0;i<n;i++)v[i]=((bytes.charCodeAt(i>>1)>>(i%2*4))&15)/15;
+    const v=new Float32Array(bytes.length*2);
+    for(let i=0;i<v.length;i++)v[i]=((bytes.charCodeAt(i>>1)>>(i%2*4))&15)/15;
     return v;
   }
   // 小さいカードに合わせて輪郭を少しだけぼかす。
   function blur(v,k){
+    const n=v.length,w=n/h;
     for(const step of [1,w]){
       const u=v.slice();
       for(let i=step;i<n-step;i++){
@@ -41,6 +46,7 @@ const TitleMatch=(()=>{
     return v;
   }
   function compare(q,ref,category){
+    const w=q.length/h;
     // 標準位置の前後2マスを探索し、相関のピークから小数位置を求める。
     const corr=new Float32Array(25);
     let best=0;
@@ -101,15 +107,48 @@ const TitleMatch=(()=>{
     }
     return results.sort((a,b)=>b.confidence-a.confidence);
   }
+  function glyphScore(data,width,card,center,letters){
+    if(!glyphs)glyphs=new Map(Object.entries(TITLE_GLYPHS).map(([key,refs])=>[key,refs.map(decode)]));
+    const size=card.x1-card.x0;
+    const q=read(data,width,card,center);
+    const values=Array.from(letters,key=>{
+      const refs=glyphs.get(key)||[];
+      const scores=refs.map(ref=>{
+        const template=size>=215?ref:blur(ref,size>=156 ? .09 : .21);
+        return compare(q,template)?.score||0;
+      });
+      return {key,score:Math.max(0,...scores)};
+    }).sort((a,b)=>b.score-a.score);
+    return {...values[0],gap:values[0].score-(values[1]?.score||0)};
+  }
+  // 技は同じ色でも距離違いの見本を使える。距離と色を別々に照合して、
+  // 共通部分の「距離技（ ）」が近いだけの別カードへの置換を防ぐ。
+  function skill(data,width,card,pool,score){
+    if(score<.90)return null;
+    const distance=glyphScore(data,width,card,.218,"近中遠零");
+    const color=glyphScore(data,width,card,.693,"赤青緑黄白黒");
+    if(distance.score<.95||distance.gap<.02||color.score<.95||color.gap<.008)return null;
+    const name=distance.key+"距離技（"+color.key+"）";
+    const entry=pool.find(d=>d.name===name);
+    if(!entry)return null;
+    return {entry,certain:score>.93&&distance.score>.96&&color.score>.96&&color.gap>.01};
+  }
   function lookup(data,width,card,pool){
     if(typeof TITLE_FEATURES==="undefined"||card.catKey==="unknown")return null;
     const [best,next]=rank(data,width,card,pool);
     if(!best)return null;
     const {entry,confidence,score,focus,cup}=best;
     const gap=confidence-(next?.confidence||0);
-    // 漢字2文字のモン類は余白と画数が似やすく、見本が1種類だけだと
-    // 次点との得点差も使えない。ほぼ同じ字形のときだけ採用する。
-    if(entry.cat==="monrui"&&score<.982)return null;
+    if(entry.cat==="skill"&&typeof TITLE_GLYPHS!=="undefined")return skill(data,width,card,pool,score);
+    // モン類は2文字とも合うときだけ、別々に位置を補正した結果を使う。
+    if(entry.cat==="monrui"){
+      if(score<.93||gap<.04)return null;
+      if(typeof TITLE_GLYPHS==="undefined")return score>.982?{entry,certain:false}:null;
+      const a=glyphScore(data,width,card,.455,entry.name[0]);
+      const b=glyphScore(data,width,card,.55,entry.name[1]);
+      if(Math.min(a.score,b.score)<.953)return null;
+      return {entry,certain:score>.94&&Math.max(a.score,b.score)>.975};
+    }
     // 最後の漢字や技の色が別でも全文では高い相関が出る。
     // 十分な差がない場合は通常のOCRに任せる。
     if(cup){
@@ -125,7 +164,7 @@ const TitleMatch=(()=>{
     }
     if(entry.cat==="skill"||entry.cat==="aptDist"){
       if(gap<.008||confidence<.95||focus<.94)return null;
-      return {entry,certain:(score>.989&&focus>.986&&gap>.02)||(score>.997&&focus>.997&&gap>.014)};
+      return {entry,certain:score>.989&&focus>.986&&gap>.02};
     }
     if(entry.cat==="faction"||entry.cat==="solomon"){
       if(score<.977)return null;

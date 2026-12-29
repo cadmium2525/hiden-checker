@@ -148,8 +148,8 @@ a{color:var(--teal)}
 <script src="detail.js?v=2"></script>
 <script src="lineage.js?v=3"></script>
 <script src="capture.js?v=3"></script>
-<script src="title-data.js?v=2"></script>
-<script src="title-match.js?v=2"></script>
+<script src="title-data.js?v=3"></script>
+<script src="title-match.js?v=3"></script>
 <script src="card-shapes.js"></script>
 </head>
 <body>
@@ -1974,6 +1974,29 @@ else{demote(r);r.cat="other";r.tier="";}
 }
 return results;
 }
+// 小さい名前帯で濁点と半濁点がつぶれるときだけ、太さを変えて読み直す。
+// 別の読み方が3回揃い、その違いが濁点と半濁点だけのときに限って補正する。
+async function checkVoicing(worker,image,text){
+  if(!/[バビブベボパピプペポばびぶべぼぱぴぷぺぽ]/.test(text))return text;
+  const equivalent=s=>s.normalize("NFD").replace(/\u309a/g,"\u3099");
+  const ctx=image.getContext("2d"),{width,height}=image;
+  const source=ctx.getImageData(0,0,width,height).data;
+  const variant=ctx.createImageData(width,height);
+  let candidate="";
+  for(const level of [110,150,180]){
+    const pixels=variant.data;
+    for(let i=0;i<source.length;i+=4){
+      pixels[i]=pixels[i+1]=pixels[i+2]=source[i]<level?0:255;
+      pixels[i+3]=255;
+    }
+    ctx.putImageData(variant,0,0);
+    const res=await worker.recognize(image);
+    const next=(res.data?.text||"").replace(/[\s　]/g,"");
+    if(next===text||equivalent(next)!==equivalent(text)||(candidate&&candidate!==next))return text;
+    candidate=next;
+  }
+  return candidate;
+}
 // 一覧の名前帯には「秘伝」の接尾辞がない。アイコンと左右の余白を除き、
 // 白い文字だけを拡大する。個体の照合にはOCRで得た文字列を使わない。
 async function recognizeBarName(worker,data,w,h,bar,toImage){
@@ -1985,7 +2008,10 @@ async function recognizeBarName(worker,data,w,h,bar,toImage){
       {image:toImage(cardBitmap(data,w,h,rect,{mode:"white",scale:3}))};
     if(!label)return "";
     const res=await worker.recognize(label.image);
-    const text=(res.data?.text||"").replace(/[\s　]/g,"");
+    let text=(res.data?.text||"").replace(/[\s　]/g,"");
+    if(list&&rect.y1-rect.y0<=30){
+      text=await checkVoicing(worker,label.image,text).catch(()=>text);
+    }
     if(list)return text&&text.length<=24?text+label.suffix:"";
     return text.match(/^(.{1,12})秘伝$/)?.[1]||"";
   }catch{return "";}
