@@ -1,0 +1,300 @@
+"""End-to-end OCR checks with synthetic list views and the bundled Tesseract worker.
+
+Run with Python + Playwright + Chromium. No network access beyond loopback is needed.
+"""
+import argparse
+import base64
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+from shutil import which
+from threading import Thread
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def picture(page, name, options):
+    src = page.evaluate("()=>testShot(" + options + ")")
+    return {"name": name, "mimeType": "image/jpeg", "buffer": base64.b64decode(src.split(",")[1])}
+
+
+def test_layout(page, sweep):
+    scales = [.66, .68, .75, .82, .92, 1, 1.01, 1.1, 1.25, 1.333, 1.414,
+              1.5, 1.625, 1.77, 1.875, 2, 2.15, 2.25, 2.4] if sweep else [.68, 1, 2]
+    scrolls = [167, 174, 181, 204, 236.6, 267, 303.5, 320.4] if sweep else [174, 303.5]
+    edge_scrolls = list(range(60, 480, 4)) if sweep else [92, 120, 344, 364, 376]
+    mixed_sizes = [1, .84, 1.18, 1.36, 1.5, 1.78, 2, 2.4] if sweep else [.84, 1.5]
+    failures = page.evaluate("""async ([scales,scrolls,edges,mixed])=>{
+      async function find(options) {
+        const img=new Image();img.src=testShot(options);await img.decode();
+        return Lineage.find(imagePixels(img));
+      }
+      const errors=[];
+      for(const scale of scales){
+        const first=await find({scale,quality:.83});
+        for(const scroll of scrolls){
+          const next=await find({scale,scroll,quality:.72});
+          for(const frames of [[first,next],[next,first]]){
+            const groups=Lineage.merge(frames);
+            const counts=groups.map(g=>g.best.cards.length);
+            if(counts.join(",")!=="8,11,13" || groups.some(g=>g.best.clipped)){
+              errors.push([scale,scroll,counts,groups.map(g=>g.best.clipped)]);
+            }
+          }
+        }
+      }
+      const original=await find({});
+      for(const scroll of edges){
+        const next=await find({scroll,quality:.82});
+        for(const frames of [[original,next],[next,original]]){
+          const best=Lineage.merge(frames).map(g=>g.best);
+          if(best.length!==3 || best[0].cards.length!==8 || best[1].cards.length!==11 ||
+              best.some(s=>s.partialName) || scroll>=167&&best[2].cards.length!==13){
+            errors.push(["scroll",scroll,best.map(s=>[s.cards.length,s.partialName])]);
+          }
+        }
+      }
+      for(const scale of mixed){
+        const next=await find({scroll:174,scale,quality:.85});
+        for(const frames of [[original,next],[next,original]]){
+          if(Lineage.merge(frames).map(g=>g.best.cards.length).join(",")!=="8,11,13"){
+            errors.push(["mixed",scale]);
+          }
+        }
+      }
+      const sameName=await find({items:([p,a,b])=>[{...b,name:a.name,y:300}]});
+      const differentCards=await find({items:([p,a,b])=>[{...a,cards:b.cards,y:300}]});
+      const identical=await find({items:([p,a])=>[{...a,y:250},{...a,y:600}]});
+      if(Lineage.merge([[original[1]],sameName]).length!==2)errors.push("same name");
+      if(Lineage.merge([[original[1]],differentCards]).length!==2)errors.push("same portrait");
+      if(Lineage.merge([identical,identical]).length!==2)errors.push("within-frame duplicate");
+      if(Lineage.merge([original,original,original]).length!==3)errors.push("repeated file");
+      if((await find({blank:true})).length)errors.push("blank");
+      return errors;
+    }""", [scales, scrolls, edge_scrolls, mixed_sizes])
+    assert not failures, failures
+    print(f"{len(scales)*len(scrolls)} size / scroll pairs, {len(edge_scrolls)} crop positions and "
+          f"{len(mixed_sizes)} mixed sizes in both orders, identity guards OK")
+
+
+def test_ui(page):
+    first = picture(page, "one.jpg", "{}")
+    second = picture(page, "two.jpg", "{scroll:174}")
+    all_three = picture(page, "long.jpg", "{long:true}")
+    detail = picture(page, "solo.jpg", "{items:([p])=>[p]}")
+    leading = picture(page, "top.jpg", "{items:([p,a,b])=>[{...p,noBar:true},a,b]}")
+    blank = picture(page, "blank.jpg", "{blank:true}")
+
+    def select(*images, slot=0):
+        page.set_input_files(f'[data-file="{slot}"]', list(images))
+
+    def review_counts(expected):
+        page.wait_for_selector(".candidate")
+        counts = page.locator(".candidate-meta").evaluate_all(
+            r"""els=>els.map(el=>Number(el.textContent.match(/秘伝(\d+)件/)[1]))""")
+        assert counts == expected, counts
+
+    def tap(selector):
+        page.tap(selector)
+
+    def read():
+        page.wait_for_selector("#score-hero", timeout=180000)
+        return page.evaluate("slots.map(s=>[s.name,s.secrets.length])")
+
+    def check_width():
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        assert page.evaluate("""!Array.from(document.querySelectorAll('.candidate, .screen-head h1, .pick-body, .cta'))
+          .some(el=>el.getBoundingClientRect().right>innerWidth+1)""")
+
+    tap('[data-mode="family"]')
+    select(second)
+    review_counts([11, 13])
+    assert page.is_disabled('[data-capture="confirm"]')
+    assert page.input_value('[data-role="0"]') == "1"
+    select(first)
+    review_counts([8, 11, 13])
+    check_width()
+    tap('[data-capture="split"]')
+    assert page.locator(".candidate").count() == 5
+    assert page.is_disabled('[data-capture="confirm"]')
+    for index, role in [(2, "0"), (0, "1"), (1, "2")]:
+        page.select_option(f'[data-role="{index}"]', role)
+    assert page.is_enabled('[data-capture="confirm"]')
+    tap('[data-capture="split"]')
+    review_counts([8, 11, 13])
+    tap('[data-capture="zoom"]')
+    assert page.is_visible("#guide img")
+    tap("#guide button")
+    page.select_option('[data-role="1"]', "0")
+    assert page.input_value('[data-role="0"]') == "1"
+    page.select_option('[data-role="0"]', "0")
+    assert page.input_value('[data-role="1"]') == "1"
+    tap('[data-capture="confirm"]')
+    family = read()
+    assert [n for name, n in family] == [8, 11, 13], family
+    assert [name for name, n in family[1:]] == ["ドラゴン", "ハヤテ"], family
+    data = page.evaluate("""()=>({common:computeResult().common, total:fmt(computeResult().total),
+      cards:slots.map(s=>s.secrets.map(c=>[c.name,c.star,c.yellow,c.pink]))})""")
+    print("OCR:", family, data["common"], data["total"])
+    assert data["common"]["list3"] == ["六英雄杯・煌"], data
+    assert set(data["common"]["list2"]) == {"四大大会完全制覇", "グレイテスト4", "モンスターダービー"}, data
+    assert data["cards"][2][-1] == ["高貴なる獣族", 3, 2, 1], data
+    assert data["total"] == "44.2", data
+    assert all(not card[0].startswith("未認識") for group in data["cards"] for card in group), data
+    # Compare every card, including its per-character stars, with the generated source.
+    expected = page.evaluate("""()=>{
+      let expected;
+      testShot({items:items=>{
+        expected=items.map(i=>i.cards.map(([_,label,rating])=>[label.replace(/\\s/g,""),typeof rating==="number"?rating:rating.length]));
+        return items;
+      }});
+      return expected;
+    }""")
+    assert [[card[:2] for card in group] for group in data["cards"]] == expected, data
+    check_width()
+    if page.locator(".warn-row").count() > 1:
+        tap(".review-link")
+        assert page.evaluate("document.activeElement===document.querySelector('.warn-row')")
+        tap('.live-score [data-jump="next-check"]')
+        assert page.evaluate("document.activeElement===document.querySelectorAll('.warn-row')[1]")
+        tap('.live-score [data-jump="score-hero"]')
+        assert page.evaluate('document.activeElement.id==="score-hero"')
+    tap('[data-nav="export"]')
+    page.wait_for_selector("#export-img")
+    assert page.evaluate('document.querySelector("#export-img").naturalWidth>0')
+    tap("#export-close")
+    tap('[data-nav="pick"]')
+    tap('[data-capture="remove"][data-index="1"]')
+    review_counts([11, 13])
+    tap('[data-capture="restart"]')
+    select(all_three)
+    review_counts([8, 11, 13])
+    assert not page.locator(".merge-note").count()
+    tap('[data-nav="home"]')
+
+    tap('[data-mode="single"]')
+    select(first)
+    review_counts([8, 11, 6])
+    assert page.locator(".capture-error").count()
+    assert page.locator("#score-hero").count() == 0
+    tap('[data-capture="one"][data-index="1"]')
+    single = read()
+    assert single == [family[1], ["", 0], ["", 0]], single
+    assert page.evaluate('slots[0].secrets.map(c=>[c.name,c.star,c.yellow,c.pink])') == data["cards"][1]
+    if page.locator(".source-card").count():
+        page.locator(".source-card").first.tap()
+        assert page.is_visible("#guide img")
+        tap("#guide button")
+    page.locator('[data-star="3"]').first.tap()
+    tap('[data-nav="pick"]')
+    tap('[data-capture="one"][data-index="1"]')
+    read()
+    assert page.evaluate('slots[0].secrets[0].star') == 3
+    tap('[data-nav="pick"]')
+    select(second)
+    review_counts([8, 11, 13])
+    tap('[data-capture="restart"]')
+    select(detail)
+    assert read()[0][1] == 8
+    tap('[data-nav="home"]')
+    print("Family, role swaps, single selection, reselect, PNG export OK")
+
+    tap('[data-mode="single"]')
+    select(leading)
+    review_counts([8, 11, 6])
+    tap('[data-nav="home"]')
+    tap('[data-mode="single"]')
+    select(blank)
+    assert read()[0][1] == 0
+    assert page.is_visible(".missing")
+    tap('[data-nav="home"]')
+    tap('[data-mode="family"]')
+    tap('[data-capture="individual"]')
+    select(first)
+    review_counts([8, 11, 6])
+    tap('[data-capture="one"][data-index="0"]')
+    for index in [1, 2]:
+        page.wait_for_selector('[data-nav="diagnose"]')
+        select(second, slot=index)
+        tap(f'[data-capture="one"][data-index="{index - 1}"]')
+    tap('[data-nav="diagnose"]')
+    assert read() == family
+    tap('[data-nav="home"]')
+    tap('[data-mode="family"]')
+    tap('[data-nav="manual"]')
+    for i in range(3):
+        page.locator(f'.quick button[data-slot="{i}"]').first.tap()
+    assert page.inner_text("#score-num") == "24.9"
+    print("Partial header, empty image, individual slots and manual entry OK")
+
+
+def test_nobles(page):
+    errors = page.evaluate("""async ()=>{
+      const worker=await ensureOCRWorker();
+      const errors=[];
+      const names=DICT.filter(CARD_POOLS.noble).map(d=>d.name);
+      for(const scale of [1, 1.77, 2]){
+        for(const name of names){
+          const img=new Image();
+          img.src=testShot({scale,quality:scale===2?1:.86,scroll:174,items:([p,a,b])=>{
+            b.cards.at(-1)[1]=name;
+            return [b];
+          }});
+          await img.decode();
+          if(scale===2){
+            const cv=document.createElement("canvas");
+            cv.width=591;cv.height=1280;
+            const ctx=cv.getContext("2d");
+            ctx.imageSmoothingQuality="high";
+            ctx.drawImage(img,0,0,cv.width,cv.height);
+            img.src=cv.toDataURL("image/jpeg",.84);
+            await img.decode();
+          }
+          const px=imagePixels(img);
+          const card=Lineage.find(px)[0].cards.at(-1);
+          const [r]=await recognizeCards(worker,px.data,px.width,px.height,[card],null,bitmapCanvas);
+          if(r.name!==name||r.yellow!==2||r.pink!==1)errors.push([scale,name,r]);
+        }
+      }
+      return errors;
+    }""")
+    assert not errors, errors
+    print("Noble names and star colors, including downscaled JPEG, OK")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sweep", action="store_true")
+    args = parser.parse_args()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=ROOT))
+    Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as runner:
+        browser = runner.chromium.launch(executable_path=which("chromium"))
+        page = browser.new_page(viewport={"width": 390, "height": 844},
+                                is_mobile=True, has_touch=True, reduced_motion="reduce")
+        page.set_default_timeout(10000)
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.on("request", lambda req: errors.append(req.url) if
+                urlsplit(req.url).hostname not in [None, "127.0.0.1"] or req.method != "GET" else None)
+        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.add_script_tag(path=ROOT / "tests" / "fixture.js")
+        test_layout(page, args.sweep)
+        test_ui(page)
+        if args.sweep:
+            test_nobles(page)
+        assert not errors, errors
+        browser.close()
+    server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

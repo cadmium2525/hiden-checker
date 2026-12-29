@@ -5,11 +5,11 @@ LINEモンスターファームの秘伝スクリーンショットを読み取�
 
 中身
 ----
-- index.html、style.css、assets/ … ツール本体と画像
+- index.html、*.js、*.css、assets/ … ツール本体と画像
 - assets/ocr/ … スクショ認識（OCR）一式。画像は外部サーバーへ送信しません
 - README.txt … このファイル
 
-使い方
+使い方（詳しくは README.md を参照）
 ------
 フォルダごとWebサーバーに置いて、index.html を開いてください。
 GitHub Pages など静的ホスティングにそのまま置けます。

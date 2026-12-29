@@ -1,0 +1,321 @@
+"use strict";
+// 画像の受付 → 個体の確認 → 選択した範囲だけを従来の採点枠に渡す。
+// 写真とプレビューはこの画面のメモリ内だけで保持する。
+const Capture=(()=>{
+  const maxPhotos=3;
+  const photos=[];
+  const edits=new Map();
+  let groups=[], roles=[], split=false, individual=false, pickingSlot=null;
+  function release(photo){
+    for(const url of photo.urls){edits.delete(url);URL.revokeObjectURL(url);}
+  }
+  function reset(){
+    photos.forEach(release);
+    photos.length=0;
+    groups=[];roles=[];split=false;individual=false;pickingSlot=null;
+  }
+  function canReview(){return !individual&&groups.length>1;}
+  function inputHTML(){
+    if(individual)return activeIndices().map(i=>
+      `<input type="file" accept="image/*" data-file="${i}" hidden>`).join("");
+    return '<input type="file" accept="image/*" data-file="0" multiple hidden>';
+  }
+  function objectURL(photo,blob){
+    const url=URL.createObjectURL(blob);
+    photo.urls.push(url);
+    return url;
+  }
+  async function decode(url){
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    return img;
+  }
+  function area(source,rect,maxWidth=Infinity,maxHeight=Infinity){
+    const w=rect.x1-rect.x0,h=rect.y1-rect.y0;
+    const zoom=Math.min(1,maxWidth/w,maxHeight/h);
+    const cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(w*zoom));cv.height=Math.max(1,Math.round(h*zoom));
+    cv.getContext("2d").drawImage(source,rect.x0,rect.y0,w,h,0,0,cv.width,cv.height);
+    return cv;
+  }
+  function bitmapURL(photo,canvas,type="image/png"){
+    return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
+      canvas.width=canvas.height=1;
+      if(blob)resolve(objectURL(photo,blob));
+      else reject(new Error("画像を切り出せませんでした"));
+    },type,.94));
+  }
+  function offset(rect,bounds){
+    if(!rect)return null;
+    return {...rect,x0:rect.x0-bounds.x0,x1:rect.x1-bounds.x0,
+      y0:rect.y0-bounds.y0,y1:rect.y1-bounds.y0};
+  }
+  async function inspect(file){
+    const photo={urls:[],sections:[]};
+    try{
+      const url=objectURL(photo,file);
+      const img=await decode(url);
+      // 高解像度写真を数枚選んでも全画面のRGBAデータを保持し続けない。
+      const cv=area(img,{x0:0,x1:img.naturalWidth,y0:0,y1:img.naturalHeight},1440,3600);
+      const px=cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
+      const full={x0:0,x1:px.width,y0:0,y1:px.height};
+      photo.thumb=await bitmapURL(photo,area(cv,full,116,162),"image/jpeg");
+      const found=Lineage.find(px);
+      if(!found.length){
+        // 個体別のモンスター詳細・伝授タブ等、一覧の見出しがない従来形式。
+        const det=detectCards(px.data,px.width,px.height);
+        const capture=await bitmapURL(photo,area(cv,full));
+        photo.sections.push({photo,det,cards:det.cards,capture,
+          heading:det.cards.length?await cardStrip(photo,cv,det.cards):photo.thumb});
+      }
+      for(const part of found){
+        const {bar,bounds,cards}=part;
+        const heading=bar?await bitmapURL(photo,area(cv,{...bounds,x1:bar.x1,y1:cards[0].y0},700)):
+          await cardStrip(photo,cv,cards);
+        const capture=await bitmapURL(photo,area(cv,bounds));
+        const det={cards:cards.map(c=>offset(c,bounds)),targetBar:offset(bar,bounds),clipped:part.clipped};
+        photo.sections.push({...part,photo,det,heading,capture});
+      }
+      cv.width=cv.height=1;
+      return photo;
+    }catch(err){
+      release(photo);
+      throw err;
+    }
+  }
+  async function cardStrip(photo,cv,cards){
+    const c=cards[0];
+    const row=cards.filter(t=>Math.abs(t.y0-c.y0)<(c.y1-c.y0)*.5);
+    return bitmapURL(photo,area(cv,{...c,x1:row[row.length-1].x1},660));
+  }
+
+  function regroup(){
+    const frames=photos.map(p=>p.sections);
+    groups=split?frames.flat().map(best=>({best,parts:[best]})):Lineage.merge(frames);
+    const parent=groups.findIndex(g=>g.best.indented===false);
+    if(parent>0)groups.unshift(...groups.splice(parent,1));
+    // 4体以上のときは、重複の見落としがあっても先頭3体で採点してしまわないようにする。
+    const readable=groups.filter(g=>g.best.cards.length);
+    if(readable.length>3){roles=groups.map(()=>-1);return;}
+    // スクロール後の祖父母だけの1枚を先に選んでも、先頭の個体を親にしない。
+    let nextRole=readable.length<=2&&readable.every(g=>g.best.indented)?1:0;
+    roles=groups.map(g=>g.best.cards.length&&nextRole<3?nextRole++:-1);
+  }
+  function manual(){
+    return '<button class="manual" data-nav="manual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg>画像なしで手入力する</button>';
+  }
+  function ocrStatus(){return '<span id="pick-ocr-status" aria-live="polite"></span>';}
+  function display(view){
+    screen="pick";scoreAnimToken++;
+    app.innerHTML=view+inputHTML();
+    window.scrollTo(0,0);
+    preloadOCR();
+    updatePickOcrStatus();
+  }
+  function pick(){
+    if(screen==="result"){
+      for(const sl of slots){
+        if(sl.imgURL&&sl.secrets.length&&!sl.ocrErr){
+          edits.set(sl.imgURL,{name:sl.name,secrets:sl.secrets,ocrMsg:sl.ocrMsg});
+        }
+      }
+    }
+    const single=mode==="single";
+    if(!single&&individual){pickIndividually();return;}
+    if(photos.length){review();return;}
+    const title=single?"単体採点":"親・祖父母採点";
+    display(`<section class="screen picker ${single?"solo":"trio"}">
+      ${pageHeading(title,"戻る")}
+      <div class="game-panel pick-body">
+        <h2>${single?"採点したい個体のスクショ":"秘伝一覧をまとめて読み取り"}</h2>
+        <p class="hint">${single?"複数の個体が写っている場合は、次の画面で1体選べます。":"3体が1枚に収まらないときは、同じ個体の名前が重なるようにスクロールして撮影してください。"}</p>
+        <button class="pick-single" data-pick="0" data-drop="0">
+          ${single?'<img class="mascot" src="assets/photo.webp" alt="">':'<span class="family"><span class="sprite"></span></span>'}
+          <span class="cta">${pictureIcon}${single?"画像を選択":"画像をまとめて選択"}</span>
+          <span class="sb">${single?"秘伝一覧・モンスター詳細に対応":"1〜3枚まで・重なった個体は自動で整理"}</span>
+        </button>
+        <p class="drop-hint">ドラッグ＆ドロップでも選べます</p>
+        ${single?"":'<button class="switch-pick" data-capture="individual">1体ずつ別の画像で選ぶ →</button>'}
+        <div class="pick-foot">${manual()}${ocrStatus()}</div>
+      </div>
+    </section>`);
+  }
+  function pickIndividually(){
+    const chosen=slots.filter(s=>s.imgEl).length;
+    display(`<section class="screen picker trio">
+      ${pageHeading("親・祖父母採点","戻る")}
+      <div class="game-panel pick-body">
+        <h2>1体ずつ選択</h2>
+        <p class="hint">親・祖父母の画像をそれぞれ選んでください。</p>
+        <div class="pick-grid">${slots.map((sl,i)=>`
+          <button class="pick-slot${sl.imgEl?" filled":""}" data-pick="${i}" data-drop="${i}">
+            <span class="tag">${slotLabel(i)}</span>
+            ${sl.imgEl?`<img src="${sl.imgURL}" alt=""><span class="done">✓ 選択済み</span><span class="sb">タップで差し替え</span>`:
+              `<span class="pick-icon">${pictureIcon}</span><span class="lb">＋ 画像を選択</span>`}
+          </button>`).join("")}
+        </div>
+        <button class="cta" data-nav="diagnose" ${chosen===3?"":"disabled"}>診断する（${chosen} / 3枚）</button>
+        <button class="switch-pick" data-capture="batch">一覧をまとめて選ぶ →</button>
+        <div class="pick-foot">${manual()}${ocrStatus()}</div>
+      </div>
+    </section>`);
+  }
+  function roleSelect(i){
+    const options=[0,1,2,-1].map(r=>`<option value="${r}" ${r===roles[i]?"selected":""}>${r<0?"対象外":slotLabel(r)}</option>`).join("");
+    return `<select data-role="${i}" aria-label="候補${i+1}の役割" ${groups[i].best.cards.length?"":"disabled"}>${options}</select>`;
+  }
+  function candidate(g,i,single){
+    const s=g.best;
+    const label=individual?slotLabel(pickingSlot):`${photos.indexOf(s.photo)+1}枚目`;
+    const count=s.cards.length;
+    const note=s.clipped?"下に続く可能性あり":!count?"検出できません":g.parts.length>1?"重複を統合":"";
+    const content=`<span class="candidate-info">
+      <img src="${s.heading}" alt="${label}の候補${i+1}" class="${s.bar?"name-band":"card-strip"}">
+      <span class="candidate-meta">${label}・秘伝${count}件 ${note?`<b class="${s.clipped||!count?"warning":""}">${note}</b>`:""}</span>
+    </span>`;
+    if(single)return `<button class="candidate" data-capture="one" data-index="${i}">
+      ${content}<span class="select-one">選ぶ ›</span></button>`;
+    return `<div class="candidate${roles[i]<0?" unused":""}">
+      <button class="inspect-part" data-capture="zoom" data-index="${i}" aria-label="候補${i+1}の秘伝を拡大">${content}</button>
+      ${roleSelect(i)}
+    </div>`;
+  }
+  function sourceList(){
+    return `<div class="source-list" data-drop="0">
+      ${photos.map((ph,i)=>`<button data-capture="remove" data-index="${i}" aria-label="${i+1}枚目を外す"><img src="${ph.thumb}" alt="">${i+1}枚目 <b>×</b></button>`).join("")}
+      ${photos.length<maxPhotos?'<button data-pick="0" class="more">＋ 画像を追加</button>':""}
+    </div>`;
+  }
+  function review(){
+    const single=mode==="single"||individual;
+    const assigned=roles.filter(i=>i>=0).length;
+    const merged=groups.reduce((sum,g)=>sum+g.parts.length-1,0);
+    const clipped=groups.some((g,i)=>(single||roles[i]>=0)&&g.best.clipped);
+    const title=single?"個体を選択":"3体を確認";
+    const missing=3-assigned;
+    const readable=groups.filter(g=>g.best.cards.length).length;
+    const needPhoto=readable<3;
+    const prompt=individual?`${slotLabel(pickingSlot)}はどの個体ですか？`:
+      single?"どの個体を採点しますか？":
+      missing&&readable>3?`${readable}件の候補から3体を選んでください`:
+      missing?`あと${missing}体分の${needPhoto?"画像が必要です":"役割を選んでください"}`:"親と祖父母を確認してください";
+    const description=single?"採点したい個体の顔と名前、または秘伝の画像をタップしてください。":
+      missing&&needPhoto?(photos.length<maxPhotos?"名前と秘伝が写った続きの画像を追加してください。":"不要な画像を外して、別の画像を追加してください。"):
+      readable>3?"右の欄で親・祖父母1・祖父母2を選んでください。重複や不要な候補は「対象外」にします。":
+      "名前をタップして秘伝を拡大。右の欄で役割を入れ替えられます。";
+    const options=individual?'<button class="manual" data-capture="cancel">画像選択に戻る</button>':
+      `${sourceList()}
+       <div class="review-controls">
+       ${merged||split?`<button class="manual" data-capture="split">${split?"重複をまとめる":"重複を分けて確認"}</button>`:""}
+       <button class="manual" data-capture="restart">画像を選び直す</button></div>`;
+    display(`<section class="screen picker review ${single?"solo":"trio"}">
+      ${pageHeading(title,"最初から")}
+      <div class="game-panel pick-body">
+        <h2>${prompt}</h2>
+        <p class="hint">${description}</p>
+        ${merged?`<p class="merge-note">✓ ${photos.length}枚の画像から重なりを除き、${readable}体に整理しました</p>`:""}
+        <div class="candidates">${groups.map((g,i)=>candidate(g,i,single)).join("")}</div>
+        ${clipped?`<p class="capture-error">見切れた秘伝は採点されません。${individual||photos.length>=maxPhotos?"下段まで写った画像を選んでください。":"名前から下段まで写った画像を追加できます。"}</p>`:""}
+        ${single?"":`<button class="cta" data-capture="confirm" ${missing?"disabled":""}>${missing?assigned+" / 3体を選択中":"この3体を診断"}</button>`}
+        ${options}
+        <div class="pick-foot">${manual()}${ocrStatus()}</div>
+      </div>
+    </section>`);
+  }
+  async function assign(index,group){
+    const s=group.best;
+    const img=await decode(s.capture);
+    const slot=slots[index];
+    clearSlot(slot);
+    slot.imgEl=img;
+    slot.imgURL=s.capture;
+    slot.det=s.det;
+    if(edits.has(s.capture))Object.assign(slot,edits.get(s.capture));
+    slot.merged=group.parts.length>1;
+  }
+  function releaseReplaced(){
+    for(let i=photos.length-1;i>=0;i--){
+      if(slots.some(slot=>photos[i].urls.includes(slot.imgURL)))continue;
+      release(photos.splice(i,1)[0]);
+    }
+    groups=[];
+    pickingSlot=null;
+  }
+  async function chooseOne(i){
+    renderLoading();
+    if(individual){
+      await assign(pickingSlot,groups[i]);
+      releaseReplaced();
+      pickIndividually();
+    }else{
+      await assign(0,groups[i]);
+      await startDiagnosis();
+    }
+  }
+  async function add(fileList,slot){
+    if(screen!=="pick")return;
+    const files=Array.from(fileList);
+    if(!files.length)return;
+    if(individual&&files.length>1){toast("1体分の画像を1枚選んでください");return;}
+    if(!individual&&photos.length+files.length>maxPhotos){toast("画像は合計3枚まで選べます");return;}
+    renderLoading();
+    setLoading("個体を探しています","名前と秘伝の位置を確認中",10);
+    let failed=0;
+    for(const file of files){
+      try{
+        const photo=await inspect(file);
+        if(individual){
+          pickingSlot=slot;
+          photos.push(photo);
+          groups=photo.sections.map(best=>({best,parts:[best]}));
+        }else photos.push(photo);
+      }catch(err){failed++;console.warn("画像の読み込みに失敗しました",err);}
+    }
+    if(failed)toast("読み込めない画像がありました。画像を選び直してください");
+    if(individual&&failed){pickIndividually();return;}
+    if(!photos.length){pick();return;}
+    if(!individual)regroup();
+    if((individual||mode==="single")&&groups.length===1)await chooseOne(0);
+    else review();
+  }
+  async function act(action,i){
+    if(action==="zoom"){
+      showCapture(groups[i].best.capture,"秘伝を確認");
+    }else if(action==="one")return chooseOne(i);
+    else if(action==="confirm"){
+      if(![0,1,2].every(role=>roles.includes(role)))return;
+      renderLoading();
+      return Promise.all(roles.map((role,j)=>role<0?null:assign(role,groups[j]))).then(startDiagnosis);
+    }else if(action==="remove"){
+      release(photos.splice(i,1)[0]);
+      regroup();pick();
+    }else if(action==="cancel"){
+      releaseReplaced();pickIndividually();
+    }else if(action==="split"){
+      split=!split;regroup();review();
+    }else{
+      slots.forEach(clearSlot);reset();
+      individual=action==="individual";
+      pick();
+    }
+  }
+  function setRole(i,value){
+    const other=roles.indexOf(value);
+    if(value>=0&&other!==-1)roles[other]=roles[i];
+    roles[i]=value;
+    const top=window.scrollY;
+    review();
+    app.querySelector(`[data-role="${i}"]`).focus({preventScroll:true});
+    window.scrollTo(0,top);
+  }
+  return {reset,pick,add,act,setRole,canReview};
+})();
+
+function showCapture(src,title){
+  guide.querySelector("h2").textContent=title;
+  const img=new Image();
+  img.src=src;img.alt=title;img.className="source-preview";
+  guide.querySelector(".guideBody").replaceChildren(img);
+  guide.showModal();guide.scrollTop=0;
+}
