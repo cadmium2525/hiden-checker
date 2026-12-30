@@ -102,23 +102,25 @@ def check_numeric_reading(page):
     result = page.evaluate("""async()=>{
         const tests=[];
         for(const scale of [1,1.5,2]){
-          for(const value of [52217,42935,40172,null]){
+          // At 2x density, moving only the leading 5 by one pixel previously produced 62,217.
+          for(const [value,shift] of [[52217,0],[52217,.5],[62217,0],[36268,0],[56565,0],[42935,0],[40172,0],[null,0]]){
             const shot=new Image();
-            shot.src=testShot({detail:true,scale,powers:[value],trim:20});await shot.decode();
+            shot.src=testShot({detail:true,scale,powers:[value],digitOffsets:[shift],trim:20});
+            await shot.decode();
             const cv=document.createElement("canvas");cv.width=shot.width;cv.height=shot.height;
             const ctx=cv.getContext("2d");ctx.drawImage(shot,0,0);
             const px=ctx.getImageData(0,0,cv.width,cv.height);
             const section=Lineage.find(px)[0];
             tests.push([value,PowerReader.read(px,section),PowerReader.read(px,{...section,detail:false}),
-                        PowerReader.read(px,{...section,partialName:true})]);
+                        PowerReader.read(px,{...section,partialName:true}),scale,shift]);
             cv.width=cv.height=1;
           }
         }
         return tests;
     }""")
-    for expected, actual, other, partial_name in result:
-        assert expected == actual and other is None and partial_name is None, (expected, actual)
-    print("Parent power 52,217, other digits, blanks, crops and unsupported views OK")
+    for expected, actual, other, partial_name, scale, shift in result:
+        assert expected == actual and other is None and partial_name is None, (expected, actual, scale, shift)
+    print("Parent power 52,217 vs 62,217, digit offsets, blanks, crops and unsupported views OK")
 
 
 def check_offline_ocr(page):

@@ -48,6 +48,11 @@ const PowerReader=(()=>{
     for(let y=0;y<12;y++)for(let x=0;x<12;x++,k++){
       const g=sample(px,cx+(x-5.5)*size/12-.5,cy+(y-5.5)*size/12-.5);
       const v=Math.min(1,Math.max(0,(g-62)/166));
+      // 左下の3マスは5では途切れ、6では縦線が続く。この部分の違いを重く見る。
+      if(!small&&y===7&&x>=1&&x<=3){
+        costs[5]+=2*v*v;
+        costs[6]+=2*(1-v)**2;
+      }
       for(let n=0;n<10;n++)costs[n]+=(patterns[n][k]-v)**2;
     }
     let first=0,next=Infinity;
@@ -76,20 +81,33 @@ const PowerReader=(()=>{
     const count=Math.round((right-left)/step+(small ? .2:-.17));
     if(count<3||count>(small?5:6))return null;
     const space=small||count<4?0:step*.355;
+    const centers=Array.from({length:count},(_,i)=>
+      cx+(i-(count-1)/2)*step+(i<count-3?-space:space)/2);
     let best=null;
-    // 圧縮と縮小で1px未満のずれが出る。帯全体で一つの補正を選ぶ。
+    // 圧縮や縮小による位置ずれを、まず帯全体で補正する。
     for(const dx of [0,-.38,.38])for(const dy of [0,-.35,.35,-.7,.7,-1.05,1.05,-1.4,1.4]){
       const digits=[];
       let cost=0;
-      for(let i=0;i<count;i++){
-        const x=cx+dx+(i-(count-1)/2)*step+(i<count-3?-space:space)/2;
-        const d=digit(px,x,cy+dy,step,small);
+      for(const x of centers){
+        const d=digit(px,x+dx,cy+dy,step,small);
         cost+=d.cost;
         digits.push(d);
       }
-      if(!best||cost<best.cost)best={digits,cost};
+      if(!best||cost<best.cost)best={digits,cost,dx,dy};
     }
-    return best.digits;
+    if(small)return best.digits;
+    // 親の大きな数字は描画時の丸めで桁ごとに位置が少し異なる。
+    // 5の左下の切れ目などを隣の線と取り違えないよう、12マスのうち1マス以内で再照合する。
+    return best.digits.map((initial,i)=>{
+      const x=centers[i]+best.dx,y=cy+best.dy;
+      let match=initial;
+      for(const dx of [-.08,-.04,0,.04,.08])for(const dy of [-.02,0,.02]){
+        if(!dx&&!dy)continue;
+        const d=digit(px,x+dx*step,y+dy*step,step,false);
+        if(d.cost<match.cost)match=d;
+      }
+      return match;
+    });
   }
   function read(px,part){
     const digits=measure(px,part);

@@ -1,6 +1,7 @@
 // Synthetic input for browser tests. No screenshots or account data are stored.
 // Coordinates are in a 591 x 1280 viewport, before scaling and scrolling.
-function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=false,blank=false,detail=false,powers=[],faces=[0,1,2],names=["リオ","カイ","レオン"]}={}) {
+function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=false,blank=false,detail=false,
+                   powers=[],digitOffsets=[],faces=[0,1,2],names=["リオ","カイ","レオン"]}={}) {
   const palettes={
     status:["#6898c8","#c3deff","ステータス"],apt:["#75af39","#c8f7a6","適性"],
     skill:["#ca505c","#ffcbca","技"],white:["#969694","#f5f5f5","大会"],
@@ -116,7 +117,10 @@ function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=fal
       if(comma&&j===text.length-3){
         ctx.stroke(new Path2D("M3 11L2.6 16"));ctx.translate(5.4,0);
       }
-      ctx.stroke(new Path2D(glyphs[text[j]]));ctx.translate(15,0);
+      // Simulate rasterization rounding for one digit without moving the rest of the label.
+      const offset=small?0:digitOffsets[j]||0;
+      ctx.translate(offset,0);
+      ctx.stroke(new Path2D(glyphs[text[j]]));ctx.translate(15-offset,0);
     }
     ctx.restore();
   }
