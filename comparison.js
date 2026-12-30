@@ -9,6 +9,7 @@ const Comparison=(()=>{
       <img class="versus-art" src="assets/${scoreArt(score.total)}.webp" alt="">
       <div class="versus-total">${fmt(score.total)}<small> 点</small></div>
       <b class="versus-rank">${rankOf(score.total)}</b>
+      ${powerTag(member)}
       <span>秘伝${member.secrets.length}個 ・ 大会${score.tourCount}個</span>
       ${member.secrets.some(s=>s.needCheck)?'<em>要確認の秘伝あり</em>':""}
     </div>`;

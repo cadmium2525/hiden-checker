@@ -132,15 +132,15 @@ a{color:var(--teal)}
 </style>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="screens.css?v=9">
-<link rel="stylesheet" href="journal.css?v=1">
-<link rel="stylesheet" href="manual.css?v=1">
+<link rel="stylesheet" href="journal.css?v=2">
+<link rel="stylesheet" href="manual.css?v=2">
 <script src="species-data.js?v=2"></script>
 <script src="species.js?v=2"></script>
 <script src="portraits.js?v=3"></script>
 <script src="family.js?v=4"></script>
 <script src="detail.js?v=2"></script>
 <script src="lineage.js?v=3"></script>
-<script src="capture.js?v=3"></script>
+<script src="capture.js?v=4"></script>
 <script src="title-data.js?v=3"></script>
 <script src="title-match.js?v=3"></script>
 <script src="card-shapes.js"></script>
@@ -171,12 +171,14 @@ a{color:var(--teal)}
   <p>同じ個体が重なる場合は、より多くのカードが写った方を使います。顔や秘伝が似ている場合は「重複を分けて確認」で見直せます。3体の役割を確認して「この3体を診断」を押してください。個体別の画像は「1体ずつ別の画像で選ぶ」でも選べます。</p>
   <h3>3　読み取り結果を確認</h3>
   <p>秘伝の名前や星の数を修正すると、その場で再採点します。読み取れなかった秘伝は検索して追加できます。「結果画像を保存」で点数と評価を残せます。「保存画像に読み取り元の画像を含める」をオフにすると、スクショの代わりに秘伝一覧を載せます。</p>
+  <p>名前の隣にゲーム内の<b>総合力</b>を入力できます。手入力のときも、親・祖父母それぞれに記録できます。空欄でも診断でき、総合力は採点に影響しません。</p>
   <h3>4　親と同じモンスターか確認</h3>
   <p>イラストを34種族のデータと照合します。見た目が違っても親と同じ種族なら減点します。判定できない場合は減点しません。「親との一致」で種族を選び直すか、祖父母ごとに「同じ」「別」を指定できます。</p>
   <p>立ち絵とアイコンの構図が大きく違う場合は「イラストの登録・管理」で同じグループに登録すると、次回から自動で判定できます。</p>
   <h3>5　履歴から開く・比較する</h3>
-  <p>すべての枠に秘伝が入ると、診断結果をこのブラウザに自動保存します。履歴を開いて名前や星を直すと、同じ履歴が更新されます。★を押すとお気に入りに登録できます。</p>
-  <p>「2体を比較」で単体や親・祖父母の履歴から2体を選ぶと、同じ条件で最新の配点を比べられます。</p>
+  <p>すべての枠に秘伝が入ると、診断結果をこのブラウザに自動保存します。履歴を開いて名前や総合力、秘伝を直すと、同じ履歴が更新されます。★を押すとお気に入りに登録できます。</p>
+  <p>「秘伝の種類」で「ノラモン」などを選ぶと、履歴にある秘伝名が件数付きで並びます。秘伝名をタップして絞り込むと、日付・得点・総合力に加えて、その秘伝の星の数でも並べ替えられます。</p>
+  <p>「2体を比較」では絞り込みを引き継ぎ、親や祖父母も1体ずつ選べます。2体の総合力や秘伝ごとの星、最新の配点での得点を比べられます。</p>
   <h3>6　機種変更の前に</h3>
   <p>「バックアップ」で履歴をファイルに保存し、新しい端末で読み込んでください。ブラウザのデータを消すと履歴も消えます。</p>
   <p class="note">スクショは端末内で処理し、履歴には残しません。別途登録したイラストの特徴とグループ名はバックアップの対象外です。</p>
@@ -300,6 +302,16 @@ const DICT_MAP=Object.create(null);
 for(const d of DICT){
   DICT_MAP[d.name]=d;
   for(const alias of d.aliases)DICT_MAP[alias]=d;
+}
+// 手入力と履歴の検索で、ひらがな・半角文字・略称を同じように扱う。
+function searchKey(text){
+  return text.normalize("NFKC").toLowerCase().replace(/[\s・]/g,"")
+    .replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+}
+const secretTerms=new Map(DICT.map(d=>[d.name,[d.name,...d.aliases].map(searchKey)]));
+function matchesSecret(name,key){
+  const terms=secretTerms.get(name);
+  return terms?terms.some(word=>word.includes(key)):searchKey(name).includes(key);
 }
 const CAT_LABEL={noble:"ノーブル",tournament:"大会",scenario:"シナリオ",faction:"陣営",ex:"EXトレ",
   status:"ステータス",aptDist:"距離適性",aptTerrain:"地形適性",skill:"技",boss:"ボスモン",
@@ -536,13 +548,30 @@ function mkSecret(name,star,opt){
     star:star||1,yellow:opt.yellow||0,pink:opt.pink||0,needCheck:!!opt.needCheck,
     candidates:opt.candidates||[],cardIndex:opt.cardIndex};
 }
-function mkSlot(){return {name:"",secrets:[],imgURL:null,imgEl:null,ocrMsg:"",ocrErr:false};}
+function mkSlot(){return {name:"",power:null,secrets:[],imgURL:null,imgEl:null,ocrMsg:"",ocrErr:false};}
 const slots=[mkSlot(),mkSlot(),mkSlot()];
 const SLOT_LABELS={single:["単体"],family:["親","祖父母1","祖父母2"]};
 function activeIndices(){return mode==="single"?[0]:[0,1,2];}
 function slotLabel(i){return SLOT_LABELS[mode][mode==="single"?0:i];}
 function slotDisplayName(i){
   return slotLabel(i)+(slots[i].name?"「"+slots[i].name+"」":"");
+}
+// ゲーム内の総合力は個体のメモとして扱い、秘伝の採点には使わない。
+const powerFormat=new Intl.NumberFormat("ja-JP");
+function fmtPower(n){return n==null?"—":powerFormat.format(n);}
+function powerTag(member){
+  return member.power==null?"":`<span class="power-tag">総合力 ${fmtPower(member.power)}</span>`;
+}
+function inputPower(field){
+  const sl=slots[+field.dataset.power];
+  const value=field.value.normalize("NFKC").trim();
+  const power=value===""?null:Number(value.replace(/[,\s]/g,""));
+  const valid=power===null||(/^(?:\d+|\d{1,3}(?:[,\s]\d{3})+)$/.test(value)&&Number.isSafeInteger(power));
+  field.setAttribute("aria-invalid",String(!valid));
+  if(valid&&sl.power!==power){
+    sl.power=power;
+    updateDynamic();
+  }
 }
 // 合算時の浮動小数点誤差で 78.95 が 78.9 に切り下がるのを防ぐ。
 function shownScore(n){return Math.round(n*10+1e-9)/10;}
@@ -800,7 +829,7 @@ function renderHome(){
 function clearSlot(sl){
   Manual.reset(sl);
   sl.det=null;sl.merged=false;sl.avatar=null;sl.portrait=null;
-  sl.name="";sl.secrets=[];sl.imgURL=null;sl.imgEl=null;sl.ocrMsg="";sl.ocrErr=false;
+  sl.name="";sl.power=null;sl.secrets=[];sl.imgURL=null;sl.imgEl=null;sl.ocrMsg="";sl.ocrErr=false;
 }
 function chooseMode(m){
   mode=m;
@@ -903,7 +932,7 @@ function heroHTML(res,animate){
      <span>共通秘伝Ⅱ <b>${common.list2.length}</b> 個</span>
      <span>共通 <b data-rating="${commonRating(common.points)}">${fmt(common.points)}</b> / 25点</span>`;
   const indiv=single?"":`<div class="indiv">${res.idx.map((i,k)=>
-    `<span>${esc(slotDisplayName(i))} <b>${fmt(res.scores[k].total)}点</b></span>`).join("")}</div>`;
+    `<span>${esc(slotDisplayName(i))} <b>${fmt(res.scores[k].total)}点</b>${powerTag(slots[i])}</span>`).join("")}</div>`;
   const art=scoreArt(res.total);
   return `<section class="score-hero game-panel" id="score-hero">
     <div class="score-line" data-art="${art}">
@@ -912,6 +941,7 @@ function heroHTML(res,animate){
         <div class="mode-lb">${single?esc(slots[0].name||"単体採点"):"親・祖父母採点"}</div>
         <div><span class="score-num" id="score-num">${animate?"0.0":fmt(res.total)}</span><span class="score-den"> / 100点</span></div>
         <span class="rank">★ ${rankOf(res.total)}</span>
+        ${single?powerTag(slots[0]):""}
       </div>
     </div>
     <div class="hero-chips">${stats}
@@ -1019,7 +1049,12 @@ function slotPanelHTML(i,sc){
   return '<section class="slot-panel" id="slot-'+i+'">'+
     '<div class="slot-head"><span class="slot-tag">'+slotLabel(i)+'</span>'+
       (sl.imgURL?'<button class="slot-preview" data-source="'+i+'" aria-label="画像を拡大"><img src="'+sl.imgURL+'" alt=""></button>':"")+
-      '<input type="text" maxlength="512" data-monster-name="'+i+'" aria-label="モンスター名" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
+      `<label class="member-field name-field"><span>名前 <small>任意</small></span>
+        <input type="text" maxlength="512" data-monster-name="${i}" aria-label="${slotLabel(i)}のモンスター名（任意）"
+          placeholder="例 シギー" value="${esc(sl.name)}"></label>
+      <label class="member-field power-field"><span>総合力 <small>任意</small></span>
+        <input type="text" inputmode="numeric" autocomplete="off" data-power="${i}" aria-label="${slotLabel(i)}の総合力（任意）"
+          placeholder="例 42,935" value="${sl.power==null?"":fmtPower(sl.power)}"></label>`+
     '<span class="slot-score" data-slot-score="'+i+'">'+slotScoreHTML(i,sc)+'</span></div>'+
     (sl.ocrMsg && !(sl.ocrErr && sl.secrets.length)?'<p class="ocr-msg'+(sl.ocrErr?" err":"")+'">'+esc(sl.ocrMsg)+(reviewCount?'<b>要確認 ' + reviewCount + '件</b>':"")+'</p>':"")+
     Manual.html(i,sc)+
@@ -1338,6 +1373,7 @@ app.addEventListener("change",function(e){
 });
 app.addEventListener("input",function(e){
   const t=e.target;
+  if(t.dataset.power!==undefined){if(!e.isComposing)inputPower(t);return;}
   if(t.dataset.addname!==undefined){Manual.search(t);return;}
   if(t.id==="include-images")includeImages=t.checked;
   if(t.id==="penalty"){
@@ -1353,10 +1389,31 @@ app.addEventListener("input",function(e){
     updateDynamic();
   }
 });
+app.addEventListener("compositionend",function(e){
+  if(e.target.dataset.power!==undefined)inputPower(e.target);
+});
+app.addEventListener("focusin",function(e){
+  const t=e.target;
+  if(t.dataset.power===undefined)return;
+  t.dataset.beforePower=String(slots[+t.dataset.power].power??"");
+  t.value=t.dataset.beforePower;
+  if(t.value)t.select();
+});
+app.addEventListener("focusout",function(e){
+  const t=e.target;
+  if(t.dataset.power===undefined)return;
+  if(t.getAttribute("aria-invalid")==="true"){
+    t.value=t.dataset.beforePower;
+    inputPower(t);
+    toast("総合力を編集前に戻しました。0以上の整数で入力してください。");
+  }
+  const power=slots[+t.dataset.power].power;
+  t.value=power==null?"":fmtPower(power);
+});
 app.addEventListener("keydown",function(e){
   if(e.isComposing||e.keyCode===229)return;
   if(e.key==="Enter"&&e.target.dataset&&
-     (e.target.dataset.rename!==undefined||e.target.dataset.monsterName!==undefined)){
+     (e.target.dataset.rename!==undefined||e.target.dataset.monsterName!==undefined||e.target.dataset.power!==undefined)){
     e.target.blur();
   }
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.addname!==undefined){
@@ -2252,9 +2309,13 @@ function buildExportImage(field,mascot){
   const info=[];
   if(single){
     const sc=scores[0];
+    if(slots[0].power!=null)info.push("総合力 "+fmtPower(slots[0].power));
     info.push("大会秘伝 "+sc.tourCount+"個");
   }else{
     info.push("個体平均 "+fmt(res.avg)+"点 × 75% ＋ 共通秘伝 "+fmt(common.points)+" / 25点");
+    if(idx.some(i=>slots[i].power!=null)){
+      info.push("総合力　"+idx.map(i=>slotLabel(i)+" "+fmtPower(slots[i].power)).join("　"));
+    }
     info.push(Family.summary(res));
     info.push("大会秘伝総数　"+scores.map((sc,i)=>
       `${slotLabel(i)} ${sc.tourCount}個（${fmtPts(sc.cats.tourCount)}点）`).join("　"));
@@ -2350,10 +2411,10 @@ function buildExportImage(field,mascot){
 
 </script>
 <script src="secret-cards.js?v=1"></script>
-<script src="manual.js?v=1"></script>
-<script src="records.js?v=1"></script>
-<script src="comparison.js?v=2"></script>
-<script src="journal.js?v=1"></script>
+<script src="manual.js?v=2"></script>
+<script src="records.js?v=2"></script>
+<script src="comparison.js?v=3"></script>
+<script src="journal.js?v=2"></script>
 <script>
 "use strict";
 /* ============ 初期化 ============ */

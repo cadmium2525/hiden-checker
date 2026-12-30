@@ -194,7 +194,7 @@ const Capture=(()=>{
     if(screen==="result"){
       for(const sl of slots){
         if(sl.imgURL&&sl.secrets.length&&!sl.ocrErr){
-          edits.set(sl.imgURL,{name:sl.name,secrets:sl.secrets,ocrMsg:sl.ocrMsg});
+          edits.set(sl.imgURL,{name:sl.name,power:sl.power,secrets:sl.secrets,ocrMsg:sl.ocrMsg});
         }
       }
     }

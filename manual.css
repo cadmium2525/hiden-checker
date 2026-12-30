@@ -8,7 +8,37 @@
 .manual-start .ocr-zone{margin-top:0}
 .results .slot-panel{padding:0;border:none}
 .slot-panel+.slot-panel{padding-top:18px;border-top:2px dashed var(--line);border-radius:0}
-.slot-panel .slot-head input{min-height:43px}
+.slot-head .member-field{position:relative;display:block;min-width:0}
+.slot-head .name-field{flex:1}
+.slot-head .power-field{width:118px;flex:none}
+.member-field span{position:absolute;top:4px;left:10px;line-height:14px;font-size:11px;
+ color:var(--sub);font-weight:800;pointer-events:none}
+.member-field small{font-size:10px;font-weight:600;margin-left:3px}
+.slot-head .member-field input[type=text]{display:block;min-width:0;width:100%;height:49px;
+ padding:17px 9px 2px;font-variant-numeric:tabular-nums}
+.slot-head .power-field input[aria-invalid=true]{border:2px solid var(--bad);background:var(--bad-bg)}
+.power-tag,.j-match{display:block;width:fit-content;max-width:100%;padding:2px 7px;margin:4px 0;
+ font-size:13px;font-weight:800;line-height:1.5;
+ border-radius:7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.power-tag{color:#844308;background:#fff0c5}
+.grade .power-tag,.indiv .power-tag,.versus-side .power-tag{margin:6px auto 3px}
+@media(prefers-color-scheme:dark){
+ .power-tag{background:#50391b;color:#ffdc8e}
+}
+@media(max-width:700px){
+ .slot-head .power-field{width:106px}
+ .power-tag,.j-match{font-size:12px}
+}
+@media(max-width:469px){
+ .slot-head:has(.slot-preview){display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
+ .slot-head .slot-preview{justify-self:start}
+ .slot-head:has(.slot-preview) .slot-score{grid-column:3/-1;grid-row:1;text-align:right}
+ .slot-head:has(.slot-preview) .name-field{grid-column:1/4}
+}
+@media(max-width:370px){
+ .slot-head .power-field{width:94px}
+ .slot-head .member-field input[type=text]{padding-inline:6px}
+}
 .secret-editor{--brown:#583518;--paper:#fff9df;--gold-edge:#c8944a;--star-ink:#663800}
 .secret-editor [hidden]{display:none!important}
 .secret-editor button,.secret-editor select{touch-action:manipulation}

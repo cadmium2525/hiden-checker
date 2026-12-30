@@ -9,7 +9,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
-from verify import ROOT, Handler
+from verify import ROOT, Handler, select_once
 
 
 def press(page, action):
@@ -228,6 +228,164 @@ def restore(page, data):
     print("Validation, safe rendering, recalculation, review badges and confirmed deletion OK")
 
 
+def check_power(page):
+    def enter(slot, value, expected):
+        selector = f'[data-power="{slot}"]'
+        page.fill(selector, value)
+        page.press(selector, "Enter")
+        assert page.input_value(selector) == expected
+
+    def add_noramon(slot, name, stars):
+        select_once(page, f'[data-genre="{slot}"]', "noramon")
+        page.tap(f'#slot-{slot} [data-preset="{stars}"]')
+        quick(page, name, slot)
+
+    manual(page, "family")
+    assert page.locator('[data-power][inputmode="numeric"]').count() == 3
+    enter(0, "４２，９３５", "42,935")
+    for i, name in enumerate(["シギー", "セシル", "ファントム"]):
+        page.fill(f'[data-monster-name="{i}"]', name)
+        add_noramon(i, "カワズモー" if i else "ラブカ", [2, 3, 1][i])
+        if i < 2:
+            assert not page.locator(".j-strip").count()
+    saved(page)
+    before = page.inner_text("#score-num")
+    enter(1, "35478", "35,478")
+    enter(2, "34,395", "34,395")
+    enter(0, "０", "0")
+    enter(0, "", "")
+    assert page.locator(".indiv .power-tag").count() == 2
+    enter(0, "42935", "42,935")
+    for invalid in ["-3", "3.5", "42,93", "abc", "9007199254740992"]:
+        enter(0, invalid, "42,935")
+    assert page.inner_text("#score-num") == before
+    press(page, "favorite")
+    saved(page)
+    page.reload()
+    press(page, "list")
+    press(page, "open")
+    assert page.locator("[data-power]").evaluate_all("els=>els.map(e=>e.value)") == [
+        "42,935", "35,478", "34,395"
+    ]
+    assert page.inner_text("#score-num") == before
+    page.tap('[data-nav="home"]')
+    manual(page, "single")
+    assert not page.input_value("[data-power]")
+    page.fill("[data-monster-name]", "風")
+    quick(page, "モンスターダービー")
+    add_noramon(0, "カワズモー", 2)
+    saved(page)
+    before = page.inner_text("#score-num")
+    enter(0, "40000", "40,000")
+    saved(page)
+    assert page.inner_text("#score-num") == before
+    assert page.inner_text("#score-hero .power-tag") == "総合力 40,000"
+    press(page, "list")
+    press(page, "backup")
+    data = export(page)
+    assert len(data["records"]) == 2
+    family = next(r for r in data["records"] if r["mode"] == "family")
+    assert [m["power"] for m in family["members"]] == [42935, 35478, 34395]
+    assert next(r for r in data["records"] if r["mode"] == "single")["members"][0]["power"] == 40000
+    print("Per-monster power input, validation, full-width digits, reload and unchanged scores OK")
+    return data
+
+
+def check_filters(page, data):
+    single = next(r for r in data["records"] if r["mode"] == "single")
+    press(page, "backup")
+    page.wait_for_selector("#j-file", state="attached")
+    for value in [-1, "1", False, 1.2, 2**53]:
+        invalid = deepcopy(single)
+        invalid["members"][0]["power"] = value
+        assert "形式" in upload(page, dict(data, records=[invalid]))
+        assert not page.locator('[data-j="merge"]').count()
+    custom = '見本<img id="custom-secret">'
+    for n, name in enumerate(["未入力", "ゼロ"]):
+        record = deepcopy(single)
+        record["id"] = str(n) * 32
+        member = record["members"][0]
+        member["name"] = name
+        if n:
+            member["power"] = 0
+        else:
+            del member["power"]
+        secret = member["secrets"][0]
+        secret.update(name="高貴なる獣族", cat="noble", tier="", yellow=0 if n else 3, pink=n*3)
+        member["secrets"][1].update(name=custom, cat="other", tier="")
+        data["records"].append(record)
+    assert "追加 4件" in upload(page, data)
+    press(page, "merge")
+    page.wait_for_selector(".j-card")
+    cards = page.locator(".j-open")
+
+    def select(field, value):
+        select_once(page, f'[data-filter="{field}"]', value)
+
+    def order(*names):
+        titles = cards.locator(".j-summary strong").all_inner_texts()
+        assert [t.removeprefix("親") for t in titles] == list(names), titles
+
+    select("sort", "power")
+    order("シギー", "風", "ゼロ", "未入力")
+    select("sort", "powerAsc")
+    order("ゼロ", "風", "シギー", "未入力")
+    assert page.is_disabled("[data-j=names]")
+    select("genre", "noramon")
+    assert page.is_visible("#j-names")
+    btn = page.locator('[data-j=secret][data-name="カワズモー"]')
+    assert btn.locator("small").inner_text() == "2件"
+    btn.tap()
+    assert page.is_hidden("#j-names")
+    select("sort", "power")
+    # The 42,935 parent lacks the selected secret. Only its grandparents qualify.
+    order("風", "シギー")
+    assert cards.last.locator(".j-fact.hit b").all_inner_texts() == ["★3", "★1"]
+    select("sort", "stars")
+    order("シギー", "風")
+    press(page, "stars")
+    order("シギー")
+    press(page, "stars")
+    page.fill("[data-filter=search]", "しぎー")
+    assert not cards.count()
+    page.fill("[data-filter=search]", "もんだび")
+    order("風")
+    page.fill("[data-filter=search]", "ふぁんとむ")
+    order("シギー")
+    assert cards.first.locator(".j-fact.hit b").all_inner_texts() == ["★1"]
+    page.fill("[data-filter=search]", "")
+    press(page, "pick")
+    candidates = page.locator(".j-candidate")
+    candidates.first.wait_for()
+    assert candidates.count() == 3
+    press(page, "names")
+    assert btn.locator("small").inner_text() == "3体"
+    btn.tap()
+    assert [t.splitlines()[0] for t in candidates.locator("strong").all_inner_texts()] == [
+        "祖父母1セシル ★", "単体風", "祖父母2ファントム ★"
+    ]
+    candidates.nth(0).tap()
+    candidates.nth(1).tap()
+    press(page, "duel")
+    assert page.locator(".versus-side .power-tag").all_inner_texts() == ["総合力 35,478", "総合力 40,000"]
+    press(page, "list")
+    select("genre", "noble")
+    assert page.input_value("[data-filter=sort]") == "new"
+    assert page.eval_on_selector('[data-filter=sort] option[value=stars]', 'o=>o.disabled && o.hidden')
+    page.tap('[data-j=secret][data-name="高貴なる獣族"]')
+    select("sort", "starsAsc")
+    order("未入力", "ゼロ")
+    assert cards.locator(".j-match").all_inner_texts() == ["高貴なる獣族 ☆3", "高貴なる獣族 ☆6"]
+    select("genre", "other")
+    page.locator("[data-j=secret]").filter(has_text=custom).tap()
+    assert not page.locator("#custom-secret").count()
+    assert cards.count() == 2
+    select("sort", "power")
+    press(page, "reset")
+    order("シギー", "風", "ゼロ", "未入力")
+    print("Power sorting, missing values, secret categories, names, stars, family matches and comparison OK")
+
+
 def no_storage(page):
     page.evaluate("""Object.defineProperty(window, "indexedDB", {
         get(){throw new Error("storage disabled");}, configurable:true
@@ -300,6 +458,8 @@ def run():
         try:
             data = make_history(fresh())
             restore(fresh(), data)
+            powers = check_power(fresh())
+            check_filters(fresh(), powers)
             no_storage(fresh())
             check_scoring_edits(fresh())
             assert not errors, errors

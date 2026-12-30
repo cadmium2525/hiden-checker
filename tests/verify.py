@@ -494,6 +494,9 @@ def test_ui(page):
     }""")
     assert [[card[:2] for card in group] for group in data["cards"]] == expected, data
     check_width()
+    for index, power in enumerate(["42935", "35,478", ""]):
+        page.fill(f'[data-power="{index}"]', power)
+    assert page.inner_text("#score-num") == data["total"]
     if page.locator(".warn-row").count() > 1:
         tap(".review-link")
         assert page.evaluate("document.activeElement===document.querySelector('.warn-row')")
@@ -505,6 +508,12 @@ def test_ui(page):
     page.wait_for_selector("#export-img")
     assert page.evaluate('document.querySelector("#export-img").naturalWidth>0')
     tap("#export-close")
+    tap('[data-nav="pick"]')
+    # Power stays with the chosen monster if parent and grandparent are swapped.
+    select_once(page, '[data-role="1"]', "0")
+    tap('[data-capture="confirm"]')
+    assert read() == [family[1], family[0], family[2]]
+    assert page.evaluate("slots.map(s=>s.power)") == [35478, 42935, None]
     tap('[data-nav="pick"]')
     tap('[data-capture="remove"][data-index="1"]')
     review_counts([11, 13])
@@ -522,16 +531,19 @@ def test_ui(page):
     tap('[data-capture="one"][data-index="1"]')
     single = read()
     assert single == [family[1], ["", 0], ["", 0]], single
+    assert page.input_value("[data-power]") == ""
     assert page.evaluate('slots[0].secrets.map(c=>[c.name,c.star,c.yellow,c.pink])') == data["cards"][1]
     if page.locator(".source-card").count():
         page.locator(".source-card").first.tap()
         assert page.is_visible("#guide img")
         tap("#guide button")
     page.locator('[data-star="3"]').first.tap()
+    page.fill("[data-power]", "12345")
     tap('[data-nav="pick"]')
     tap('[data-capture="one"][data-index="1"]')
     read()
     assert page.evaluate('slots[0].secrets[0].star') == 3
+    assert page.input_value("[data-power]") == "12,345"
     tap('[data-nav="pick"]')
     select(second)
     review_counts([8, 11, 13])

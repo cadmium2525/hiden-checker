@@ -18,14 +18,18 @@ const Journal=(()=>{
     </div>`;
   }
   const dates=new Intl.DateTimeFormat("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
-  const defaults=()=>({search:"",mode:"all",favorites:false,sort:"new",limit:20});
+  const defaults=()=>({search:"",mode:"all",favorites:false,sort:"new",genre:"",secret:"",expanded:false,limit:20});
+  const orders=[
+    ["new","新しい順"],["old","古い順"],["score","得点が高い順"],["scoreAsc","得点が低い順"],
+    ["power","総合力が高い順"],["powerAsc","総合力が低い順"],["stars","星が多い順"],["starsAsc","星が少ない順"]
+  ];
   let active=null,signature="",saveState="";
   const photos=new Map();
   let page="",rows=[],dbState={},query=defaults(),selected=[],upload=null,serial=0;
   const members=new Map(),scores=new Map();
   const byId=id=>rows.find(row=>row.id===id);
   const title=member=>member.name.trim()||"名前なし";
-  const norm=s=>s.normalize("NFKC").toLowerCase().replace(/[\s　]/g,"");
+  const genreName=cat=>CAT_LABEL[cat].split("（")[0];
   function releaseList(){
     dbState={};rows=[];upload=null;
     scores.clear();members.clear();
@@ -92,6 +96,7 @@ const Journal=(()=>{
       mode=row.mode;
       row.members.forEach((m,i)=>{
         slots[i].name=m.name;
+        slots[i].power=m.power??null;
         // 手動で決めたカテゴリを、後から追加された同名の辞書項目で変えない。
         slots[i].secrets=m.secrets.map(s=>({...s,id:uid++}));
       });
@@ -155,17 +160,26 @@ const Journal=(()=>{
     app.focus({preventScroll:true});
   }
   function filters(){
+    const select=(key,label,options)=>`<label class="j-field"><span>${label}</span>
+      <select data-filter="${key}" aria-label="${label}">${options.map(([v,t])=>
+        `<option value="${v}"${query[key]===v?" selected":""}>${t}</option>`).join("")}
+      </select></label>`;
+    const genres=SecretCards.order.map(cat=>[cat,genreName(cat)]);
     return `<div class="game-panel j-filters">
-      <label class="j-search">${icon("search")}<input type="search" data-filter="search" value="${esc(query.search)}" placeholder="モンスター名・秘伝名で検索" aria-label="モンスター名・秘伝名で検索"></label>
-      <div class="j-options">
-        <button class="j-only" data-j="stars" aria-pressed="${query.favorites}">${icon("star")}お気に入り</button>
-        <select data-filter="mode" aria-label="診断モード">
-          ${[["all","すべて"],["single","単体"],["family","親・祖父母"]].map(([v,t])=>`<option value="${v}" ${query.mode===v?"selected":""}>${t}</option>`).join("")}
-        </select>
-        <select data-filter="sort" aria-label="並び順">
-          ${[["new","新着順"],["score","得点順"]].map(([v,t])=>`<option value="${v}" ${query.sort===v?"selected":""}>${t}</option>`).join("")}
-        </select>
+      <div class="j-search-row">
+        <label class="j-search">${icon("search")}<input type="search" data-filter="search" value="${esc(query.search)}" placeholder="名前・秘伝名で検索" aria-label="モンスター名・秘伝名で検索"></label>
+        <button class="j-only" data-j="stars" aria-label="お気に入りのみ" aria-pressed="${query.favorites}">${icon("star")}<span>お気に入り</span></button>
       </div>
+      <div class="j-options">
+        ${select("mode","診断モード",[["all","すべて"],["single","単体"],["family","親・祖父母"]])}
+        ${select("sort","並び順",orders)}
+        ${select("genre","秘伝の種類",[["","すべて"],...genres])}
+        <button class="j-field j-secret" type="button" data-j="names" aria-controls="j-names">
+          <span>秘伝名</span><b></b>
+        </button>
+      </div>
+      <div id="j-names" role="group" aria-label="履歴にある秘伝" hidden></div>
+      <p class="j-sort-hint" hidden></p>
     </div>`;
   }
   function browse(){
@@ -179,27 +193,121 @@ const Journal=(()=>{
       <div class="j-count" role="status"></div><div id="j-rows"></div>`;
   }
   function hasText(member,value){
-    return !value||norm(member.name).includes(value)||member.secrets.some(s=>norm(s.name).includes(value));
+    return !value||searchKey(member.name).includes(value)||member.secrets.some(s=>matchesSecret(s.name,value));
+  }
+  // 名前検索・秘伝・総合力の条件は同じ個体で判定する。親・祖父母の履歴は1件として数える。
+  function filterItems(items,value){
+    const names=new Map(),filtered=[];
+    let count=0;
+    for(const item of items){
+      const {row,member}=item;
+      if(query.favorites&&!row.favorite||query.mode!=="all"&&row.mode!==query.mode)continue;
+      const found=new Set();
+      const hits=(member?[member]:row.members).map(m=>{
+        if(!hasText(m,value))return null;
+        if(!query.genre)return {member:m};
+        const secrets=m.secrets.filter(s=>s.cat===query.genre);
+        for(const s of secrets)found.add(s.name);
+        if(!secrets.length)return null;
+        if(!query.secret)return {member:m,count:secrets.length};
+        const matching=secrets.filter(s=>s.name===query.secret);
+        if(!matching.length)return null;
+        return {member:m,stars:Math.max(...matching.map(secretStrength))};
+      });
+      if(found.size)count++;
+      for(const name of found)names.set(name,(names.get(name)||0)+1);
+      const matches=hits.filter(Boolean);
+      if(!matches.length)continue;
+      const power=Math.max(...matches.map(h=>h.member.power??-1));
+      const stars=Math.max(...matches.map(h=>h.stars??-1));
+      filtered.push({...item,hits,power,stars});
+    }
+    return {filtered,names,count};
+  }
+  function compare(a,b){
+    const recent=b.row.createdAt-a.row.createdAt;
+    if(query.sort==="old")return -recent;
+    if(query.sort==="new")return recent;
+    const key=query.sort.replace(/Asc$/,"");
+    // 未入力は昇順・降順とも最後。0は入力済みの値。
+    if(key==="power"&&(a.power<0)!==(b.power<0))return a.power<0?1:-1;
+    const diff=key==="score"?a.score.total-b.score.total:a[key]-b[key];
+    return (query.sort.endsWith("Asc")?diff:-diff)||recent;
+  }
+  function renderChoices(names,count){
+    const toggle=app.querySelector("[data-j=names]"),box=document.getElementById("j-names");
+    const open=!!query.genre&&query.expanded;
+    toggle.disabled=!query.genre;
+    toggle.querySelector("b").textContent=query.secret||(query.genre?"すべて":"種類を選択");
+    toggle.setAttribute("aria-expanded",String(open));
+    toggle.classList.toggle("chosen",!!query.secret);
+    box.hidden=!open;
+    if(open){
+      const option=(name,n)=>`<button data-j="secret" data-name="${esc(name)}" aria-pressed="${name===query.secret}">
+        <span>${esc(name)||"すべて"}</span><small>${n}${page==="pick"?"体":"件"}</small></button>`;
+      const sorted=[...names].sort(([a,na],[b,nb])=>nb-na||a.localeCompare(b,"ja"));
+      box.innerHTML=names.size?option("",count)+sorted.map(([name,n])=>option(name,n)).join(""):
+        "<p>この条件に合う秘伝はありません。</p>";
+    }else box.replaceChildren();
+    // iOSでメニューが再度開かないよう、利用中のselectは作り直さない。
+    const sort=app.querySelector("[data-filter=sort]");
+    if(!query.secret&&query.sort.startsWith("stars"))query.sort="new";
+    for(const option of sort.options){
+      if(option.value.startsWith("stars"))option.disabled=option.hidden=!query.secret;
+    }
+    if(sort.value!==query.sort)sort.value=query.sort;
+    const hint=app.querySelector(".j-sort-hint");
+    const family=page==="list"&&query.mode!=="single"&&rows.some(r=>r.mode==="family");
+    const power=query.sort.startsWith("power");
+    if(power)hint.textContent=(family?"親・祖父母は条件に合う個体の最高値で並べます。":"")+"総合力が未入力の場合は末尾に表示します。";
+    else if(query.sort.startsWith("stars"))hint.textContent=family?"親・祖父母は条件に合う個体のうち最も多い星の数で並べます。":"";
+    else hint.textContent=query.secret?"「並び順」でこの秘伝の星の数も選べます。":"";
+    hint.hidden=!hint.textContent;
   }
   function renderRows(){
     const el=document.getElementById("j-rows");
     if(!el)return;
-    const pick=page==="pick",value=norm(query.search);
+    const pick=page==="pick",value=searchKey(query.search);
     const items=pick?[...members.values()]:rows.map(row=>({row,score:scores.get(row.id)}));
-    const filtered=items.filter(({row,member})=>
-      (!query.favorites||row.favorite)&&(query.mode==="all"||query.mode===row.mode)&&
-      (member?hasText(member,value):row.members.some(m=>hasText(m,value))));
-    filtered.sort((a,b)=>(query.sort==="score"&&b.score.total-a.score.total)||b.row.createdAt-a.row.createdAt);
+    const result=filterItems(items,value);
+    renderChoices(result.names,result.count);
+    const filtered=result.filtered.sort(compare);
     const count=filtered.length,shown=filtered.slice(0,query.limit);
-    document.querySelector(".j-count").textContent=pick?
-      `${count}体から比較したい2体を選択`:`${count}件の履歴　最新の基準で再採点`;
+    const narrowed=query.genre||value||query.favorites||query.mode!=="all";
+    const status=app.querySelector(".j-count");
+    status.textContent=pick?`${count}体から比較したい2体を選択`:
+      `${count}件の履歴${narrowed?"":"　最新の基準で再採点"}`;
+    if(narrowed&&count)status.insertAdjacentHTML("beforeend",'<button data-j="reset">絞り込みを解除 ×</button>');
     el.innerHTML=shown.map(pick?selectCard:historyCard).join("")+
       (shown.length<count?'<button class="small-btn j-more" data-j="more">もっと見る</button>':"")+
       (!count?'<div class="game-panel j-none">該当する履歴がありません<button class="j-link" data-j="reset">絞り込みを解除</button></div>':"");
     if(pick)tray();
   }
-  function historyCard({row,score}){
+  function matchText(hit){
+    if(!query.genre||!hit)return "";
+    return query.secret?(SecretCards.special(query.genre)?"☆":"★")+hit.stars:hit.count+"個";
+  }
+  function matchTag(hit){
+    if(!query.genre)return "";
+    const text=matchText(hit);
+    return `<span class="j-match">${esc(query.secret||genreName(query.genre))}${text?" "+text:""}</span>`;
+  }
+  function familyFacts(row,hits){
+    const showPower=row.members.some(m=>m.power!=null);
+    const filtered=query.genre||hits.some(hit=>!hit);
+    if(!showPower&&!filtered)return "";
+    return `<span class="j-facts">${row.members.map((m,i)=>{
+      const text=matchText(hits[i]);
+      return `<span class="j-fact${filtered&&hits[i]?" hit":""}">
+        <span>${SLOT_LABELS.family[i]}${text?` <b>${text}</b>`:""}</span>
+        <span class="j-member">${esc(title(m))}</span>
+        ${showPower?`<span class="j-value">総合力 <strong>${fmtPower(m.power)}</strong></span>`:""}
+      </span>`;
+    }).join("")}</span>`;
+  }
+  function historyCard({row,score,hits}){
     const one=row.mode==="single",first=row.members[0];
+    const details=one?"":familyFacts(row,hits);
     const count=row.members.reduce((n,m)=>n+m.secrets.filter(s=>s.needCheck).length,0);
     const old=fmt(row.score)!==fmt(score.total);
     return `<article class="game-panel j-card">
@@ -210,14 +318,17 @@ const Journal=(()=>{
         <img src="assets/${scoreArt(score.total)}.webp" loading="lazy" alt="">
         <span class="j-summary">
           <strong>${one?"":'<small>親</small>'}${esc(title(first))}</strong>
+          ${one?powerTag(first)+matchTag(hits[0]):matchTag()}
+          ${one||details?"":`祖父母　${esc(title(row.members[1]))}・${esc(title(row.members[2]))}<br>`}
           ${one?`秘伝${first.secrets.length}個 ・ 大会${score.scores[0].tourCount}個`:
-            `祖父母　${esc(title(row.members[1]))}・${esc(title(row.members[2]))}<br>共通秘伝 ${fmtPts(score.common.points)} / 25点`}
+            `共通秘伝 ${fmtPts(score.common.points)} / 25点`}
           ${count?`<em>要確認 ${count}件</em>`:""}
           ${row.rate!==100?`<em>発動阻害 ${row.rate}%</em>`:""}
         </span>
         <span class="j-score"><b>${fmt(score.total)}</b> 点<br><span>${rankOf(score.total)}</span>
           ${old?`<small>保存時 ${fmt(row.score)}点</small>`:""}</span>
         <span class="j-arrow" aria-hidden="true">›</span>
+        ${details}
       </button>
     </article>`;
   }
@@ -229,6 +340,7 @@ const Journal=(()=>{
       <span class="j-letter" data-pos="${pos}">${pos===-1?"＋":"AB"[pos]}</span>
       <span class="j-summary">
         <strong><small>${role}</small>${esc(name)}${row.favorite?'<span class="j-gold"> ★</span>':""}</strong>
+        ${powerTag(member)}${matchTag(item.hits[0])}
         ${esc(parent)}秘伝${member.secrets.length}個 ・ 大会${score.tourCount}個<br>${date}
         ${member.secrets.some(s=>s.needCheck)?"<em>要確認</em>":""}
       </span><span class="j-score"><b>${fmt(score.total)}</b> 点</span></button>`;
@@ -257,7 +369,7 @@ const Journal=(()=>{
       <div class="j-stats"><b>${rows.length}<small> 件</small></b>
         <div>単体 ${single}件　親・祖父母 ${rows.length-single}件<br>お気に入り ${rows.filter(r=>r.favorite).length}件</div>
       </div>
-      <p>名前・秘伝・星・採点設定・親との一致判定・お気に入りをまとめて保存します。スクショとイラストの登録データは含みません。</p>
+      <p>名前・総合力・秘伝・星・採点設定・親との一致判定・お気に入りをまとめて保存します。スクショとイラストの登録データは含みません。</p>
       <div class="j-file-actions"><button class="small-btn primary" data-j="download" ${rows.length?"":"disabled"}>${icon("download")}JSONを保存</button>
       ${canShare?'<button class="small-btn" data-j="share" '+(rows.length?"":"disabled")+'>共有する</button>':""}</div>
       <p class="j-note">機種変更やブラウザのデータ削除の前に、ファイルを別の場所に保管してください。</p>
@@ -366,7 +478,11 @@ const Journal=(()=>{
   async function act(button){
     const {j:action,record,key}=button.dataset;
     if(Object.hasOwn(tabs,action)){
-      if(screen==="journal"&&page!==action&&!(page==="duel"&&action==="pick"))query=defaults();
+      // 履歴で見つけた個体をその条件のまま比較できるようにする。
+      if(screen==="journal"&&page!==action){
+        if(action==="backup"||page==="backup")query=defaults();
+        else if(page!=="duel")query.limit=20;
+      }
       return show(action,screen==="result");
     }
     switch(action){
@@ -378,7 +494,13 @@ const Journal=(()=>{
       case "stars":
         query.favorites=!query.favorites;query.limit=20;
         button.setAttribute("aria-pressed",String(query.favorites));renderRows();break;
-      case "reset":query=defaults();draw();break;
+      case "names":
+        query.expanded=!query.expanded;renderRows();break;
+      case "secret":
+        query.secret=button.dataset.name;query.expanded=false;query.limit=20;
+        renderRows();
+        app.querySelector("[data-j=names]").focus({preventScroll:true});break;
+      case "reset":query={...defaults(),sort:query.sort};draw();break;
       case "more":query.limit+=20;renderRows();break;
       case "toggle":toggle(key);break;
       case "duel":if(selected.length===2){page="duel";draw();}break;
@@ -422,7 +544,11 @@ const Journal=(()=>{
     if(field.id==="j-file"&&field.files.length){
       prepare(field.files[0]);field.value="";
     }
-    if(["mode","sort"].includes(field.dataset.filter)){
+    if(field.dataset.filter==="genre"){
+      query.secret="";query.expanded=!!field.value;
+      document.getElementById("j-names").scrollTop=0;
+    }
+    if(["mode","sort","genre"].includes(field.dataset.filter)){
       query[field.dataset.filter]=field.value;query.limit=20;renderRows();
     }
   });

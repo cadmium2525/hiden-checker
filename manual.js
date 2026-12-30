@@ -7,12 +7,9 @@ const Manual=(()=>{
   const index={quick:QUICK.map(name=>DICT_MAP[name])};
   for(const cat of genres)index[cat]=DICT.filter(d=>d.cat===cat);
   for(const cat of ["noramon","boss"])index[cat].sort((a,b)=>a.name.localeCompare(b.name,"ja"));
-  const normalize=text=>text.normalize("NFKC").toLowerCase().replace(/[\s・]/g,"")
-    .replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
-  const terms=new Map(DICT.map(d=>[d,[d.name,...d.aliases].map(normalize)]));
   function exact(text){
-    const key=normalize(text);
-    return DICT_MAP[text.trim()]||DICT.find(d=>terms.get(d).includes(key));
+    const key=searchKey(text);
+    return DICT_MAP[text.trim()]||DICT.find(d=>secretTerms.get(d.name).includes(key));
   }
   function state(i){
     const sl=slots[i];
@@ -88,8 +85,8 @@ const Manual=(()=>{
   }
   function matches(st){
     if(!st.search)return index[st.genre];
-    const key=normalize(st.query);
-    return key?DICT.filter(d=>terms.get(d).some(word=>word.includes(key))):[];
+    const key=searchKey(st.query);
+    return key?DICT.filter(d=>matchesSecret(d.name,key)):[];
   }
   function choices(i){
     const st=state(i),names=new Set(slots[i].secrets.map(s=>s.name));

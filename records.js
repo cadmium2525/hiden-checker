@@ -73,6 +73,7 @@ const Records=(()=>{
       mode,rate:Math.round(penalty*100),
       members:result.idx.map(i=>({
         name:slots[i].name,
+        ...(slots[i].power==null?{}:{power:slots[i].power}),
         secrets:slots[i].secrets.map(({name,cat,tier,star,yellow,pink,needCheck,candidates})=>
           ({name,cat,tier,star,yellow,pink,needCheck,candidates:[...candidates]}))
       })),
@@ -123,7 +124,9 @@ const Records=(()=>{
       typeof score==="number"&&score>=0&&score<=100&&list(r.members,mode==="single"?1:3));
     const members=r.members.map(m=>{
       check(m&&short(m.name)&&list(m.secrets,1,512));
-      return {name:m.name,secrets:m.secrets.map(secret)};
+      // 総合力を含まない従来のバックアップも同じ形式で読み込む。
+      check(m.power==null||integer(m.power,0,Number.MAX_SAFE_INTEGER));
+      return {name:m.name,...(m.power==null?{}:{power:m.power}),secrets:m.secrets.map(secret)};
     });
     if(mode==="single")check(r.family===null);
     const family=mode==="family"?familyData(r.family):null;
