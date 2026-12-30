@@ -118,7 +118,7 @@ def test_scenario(page):
       const full=[...extra,mkSecret("育成論",3),mkSecret("ミカエル記念",2)];
       const options=[
         ["星統べる六天",[6,6.5,7]],["傷だらけのプライド",[6,6.5,7]],
-        ["白と黒の境界線",[5,5.5,6]],["トーブルの護り手・ロード",[5.5,6,6.5]]
+        ["白と黒の境界線",[5,5.5,6]],["トーブルの護り手・ロード",[5.5,6,7]]
       ];
       for(const [name,curve] of options)for(let star=1;star<=3;star++){
         const s=mkSecret(name,star),points=curve[star-1];
@@ -133,8 +133,8 @@ def test_scenario(page):
       const best=mkSecret("トーブルの護り手・ロード",3),other=mkSecret("星統べる六天",1);
       for(const pair of [[best,other],[other,best]]){
         const sc=scoreMonster(pair);
-        if(sc.cats.scenFaction!==6.5||sc.detail[other.id]!==0||sc.rawTotal!==6.5||
-           sc.total!==6.5*0.45)errors.push(["exclusive",sc]);
+        if(sc.cats.scenFaction!==7||sc.detail[other.id]!==0||sc.rawTotal!==7||
+           sc.total!==7*0.45)errors.push(["exclusive",sc]);
       }
       const derby=[1,2,3].map(star=>scoreMonster([mkSecret("モンスターダービー",star)]).cats.derby);
       if(derby.join()!=="2.4,4.2,6")errors.push(["derby",derby]);
@@ -147,6 +147,65 @@ def test_scenario(page):
     }""")
     assert not failures, failures
     print("Scenario and faction scores, independent caps, exclusivity and derby scores OK")
+
+
+def test_four_and_noble(page):
+    failures = page.evaluate("""()=>{
+      const errors=[];
+      const complete="四大大会完全制覇",four="四大大会制覇";
+      for(const [name,curve] of [[complete,[11,20.5,22.5]],[four,[9,16,18]]]){
+        for(const star of [1,2,3]){
+          const s=mkSecret(name,star),sc=scoreMonster([s,mkSecret("ウィナーズ杯",1)]);
+          const factor=star===1?0.75:1;
+          if(sc.detail[s.id]!==curve[star-1]||sc.cats.four!==curve[star-1]+.75||
+             sc.factor!==factor||sc.coreMissing||sc.total!==sc.rawTotal*factor)
+            errors.push([name,star,sc]);
+        }
+      }
+      const noCore=scoreMonster([mkSecret("ウィナーズ杯",1)]);
+      if(noCore.factor!==.45||!noCore.coreMissing)errors.push(["no core",noCore]);
+      const p=mkSecret(complete,1),q=mkSecret(four,3);
+      for(const both of [[p,q],[q,p]]){
+        const sc=scoreMonster(both);
+        if(sc.cats.four!==11||sc.factor!==0.75||sc.detail[q.id]!==0)errors.push(["both",sc]);
+      }
+      for(const [count,[yellow,pink,points]] of [
+        [0,0,0],[1,0,8],[0,1,13],[1,1,17.5],[2,1,21.5],[1,2,24],[0,3,26]
+      ].entries()){
+        const s=mkSecret("高貴なる幻霊",3,{yellow,pink}),sc=scoreMonster([s]);
+        if(secretStrength(s)!==count||sc.cats.noble!==points||sc.detail[s.id]!==points)
+          errors.push(["stars",count,sc]);
+      }
+      const overflow=scoreMonster([mkSecret("高貴なる幻霊",3,{pink:3}),mkSecret("高貴なる魔族",3,{pink:1})]);
+      if(overflow.cats.noble!==26)errors.push("aggregate noble cap");
+      for(const d of DICT.filter(x=>x.cat==="faction")){
+        const sc=scoreMonster([mkSecret(d.name,3)]);
+        if(sc.cats.scenFaction!==7)errors.push([d.name,sc.cats.scenFaction]);
+      }
+      const cards=[
+        ["丈夫さ",2],["近距離適性",2],["遠距離技（黄）",3],["ウィナーズ杯",1],
+        ["M-1グランプリ",2],["六英雄杯・琥",3],[complete,1],["桔梗賞制覇",1],
+        ["モンスターダービー",1],["スナイプ",1],["育成論",1],["高貴なる怪物",3,{yellow:1,pink:2}]
+      ].map(([name,star,opt])=>mkSecret(name,star,opt));
+      mode="single";
+      slots[0].secrets=cards;
+      const r=computeResult(),sc=r.scores[0],ev=evaluate(r);
+      if(fmt(sc.rawTotal)!=="66.1"||fmt(sc.total)!=="49.6"||
+         !ev.bad.some(t=>t.includes("完全制覇★1"))||!correctionNotes([sc])[0].includes("× 0.75"))
+        errors.push(["one star",sc,ev]);
+      mode="family";
+      slots[1].secrets=[mkSecret("モンスターダービー",1)];
+      slots[2].secrets=[mkSecret("モンスターダービー",2)];
+      const group=computeResult(),team=evaluate(group);
+      if(group.common.points!==5||Math.abs(group.total-(group.scores.reduce((n,v)=>n+v.total,0)/4+5))>1e-9||
+         team.good.some(t=>t.includes("完全制覇"))||!team.bad.some(t=>t.includes("★1")))
+        errors.push(["family",group,team]);
+      slots.forEach(clearSlot);
+      mode="single";
+      return errors;
+    }""")
+    assert not failures, failures
+    print("Four-tournament tiers, individual factors, 49.6 point example, noble and faction maximums OK")
 
 
 def test_scenario_list(page):
@@ -170,7 +229,7 @@ def test_scenario_list(page):
     prior = page.evaluate("Records.read().then(d=>d.rows.length)")
     page.tap('[data-mode="single"]')
     page.set_input_files('[data-file="0"]', shot)
-    for i, count, score in [(0, 11, "79.0"), (1, 17, "80.2"), (0, 11, "79.0")]:
+    for i, count, score in [(0, 11, "79.0"), (1, 17, "80.7"), (0, 11, "79.0")]:
         if page.locator('[data-nav="pick"]').count():
             page.tap('[data-nav="pick"]')
         page.wait_for_selector(".candidate")
@@ -180,7 +239,7 @@ def test_scenario_list(page):
         assert page.locator(".sec").count() == count
         assert page.inner_text("#score-num") == score, page.inner_text(".slot-panel")
         if i:
-            assert "トーブルの護り手・ロード★3（6.5点）" in page.inner_text(".eval.good")
+            assert "トーブルの護り手・ロード★3（7点満点）" in page.inner_text(".eval.good")
             assert page.evaluate("computeResult().scores[0].cats.otherWhite") == 3.75
         else:
             assert "シナリオ・陣営なし" in page.inner_text(".eval.bad")
@@ -189,12 +248,12 @@ def test_scenario_list(page):
     page.tap('[data-j="pick"]')
     page.wait_for_selector(".j-candidate")
     assert page.locator(".j-candidate").count() == prior + 2
-    page.locator(".j-candidate").filter(has_text="80.2").tap()
+    page.locator(".j-candidate").filter(has_text="80.7").tap()
     page.tap('[data-j="duel"]')
-    assert "B が 1.2点" in page.inner_text(".versus-message")
+    assert "B が 1.7点" in page.inner_text(".versus-message")
     page.tap('.back-btn[data-j="pick"]')
     page.tap('[data-nav="home"]')
-    print("Comparison list: 28 secret cards, two history records after reselection, 1.2 point gap OK")
+    print("Comparison list: 28 secret cards, two history records after reselection, 1.7 point gap OK")
 
 
 def test_result_art(page):
@@ -209,7 +268,7 @@ def test_result_art(page):
       };
       mode="single";
       slots[0].secrets=[
-        mkSecret("四大大会完全制覇",1),mkSecret("高貴なる獣族",3,{yellow:1,pink:2}),
+        mkSecret("四大大会完全制覇",2),mkSecret("高貴なる獣族",3,{yellow:2,pink:1}),
         mkSecret("モンスターダービー",3),mkSecret("中距離技（赤）",3),
         mkSecret("近距離適性",3),mkSecret("六英雄杯・煌",3),mkSecret("トーブルの護り手・ロード",3)
       ];
@@ -226,11 +285,11 @@ def test_result_art(page):
         assert page.evaluate("window.drawn") == ["assets/field.webp", src]
         page.tap("#export-close")
 
-    check("75.0", "trophy")
+    check("75.5", "trophy")
     page.tap('.sec:nth-child(3) [data-star="2"]')
-    check("73.2", "progress")
+    check("73.7", "progress")
     page.tap('.sec:nth-child(1) .del')
-    check("24.5", "retry")
+    check("23.6", "retry")
     page.evaluate("""()=>{
       CanvasRenderingContext2D.prototype.drawImage=window.originalDrawImage;
       delete window.originalDrawImage;
@@ -506,7 +565,7 @@ def test_ui(page):
     tap('[data-nav="manual"]')
     for i in range(3):
         page.locator(f'.quick button[data-slot="{i}"]').first.tap()
-    assert page.inner_text("#score-num") == "19.3"
+    assert page.inner_text("#score-num") == "11.8"  # (11 + 1) × 0.75 × 0.75 + 5
     print("Partial header, empty image, individual slots and manual entry OK")
 
 
@@ -799,6 +858,7 @@ def main():
         test_common(page)
         test_scores(page)
         test_scenario(page)
+        test_four_and_noble(page)
         test_result_art(page)
         test_title_matches(page)
         test_name_marks(page)

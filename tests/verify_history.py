@@ -123,7 +123,9 @@ def make_history(page):
     press(page, "duel")
     assert page.locator(".versus-name strong").all_inner_texts() == ["テストＡ", "風"]
     assert "100%" in page.inner_text(".versus-top")
-    assert page.locator(".versus-table").first.locator("tbody tr").count() == 12
+    assert page.locator(".versus-table").first.locator("tbody tr").count() == 13
+    assert "完全制覇★1" in page.inner_text(".versus-body")
+    assert "×0.75" in page.inner_text(".versus-body")
     assert "黄1・桃1" in page.inner_text(".versus-body")
     page.tap("#j-difference")
     assert not page.locator(".j-same:visible").count()
@@ -236,6 +238,41 @@ def no_storage(page):
     print("Unavailable browser storage still allows direct backup OK")
 
 
+def check_scoring_edits(page):
+    page.tap("[data-guide=rules]")
+    assert page.locator("#guide .noble-scale span").count() == 6
+    assert page.locator("#guide .noble-scale .peak").inner_text().splitlines() == ["☆6", "26点"]
+    assert page.locator("#guide [data-scale=four] [role=cell]").all_inner_texts() == [
+        "11点", "20.5点", "22.5点", "9点", "16点", "18点"
+    ]
+    assert page.locator("#guide [data-scale=story] [role=cell]").last.inner_text() == "7点"
+    page.tap("#guide button")
+    manual(page, "single")
+    quick(page, "四大大会完全制覇")
+    assert "× 0.75" in page.inner_text("#score-hero")
+    assert "完全制覇★1" in page.inner_text(".eval.bad")
+    page.tap('[data-star="2"]')
+    assert not page.locator("#score-hero .correction").count()
+    quick(page, "高貴なる獣族")
+    page.tap('[data-act="y-"]')
+    for _ in range(3):
+        page.tap('[data-act="p+"]')
+    assert page.is_disabled('[data-act="p+"]') and page.is_disabled('[data-act="y+"]')
+    assert "ノーブル☆6（26点満点）" in page.inner_text(".eval.good")
+    quick(page, "星統べる六天")
+    page.fill('[data-addname="0"]', "トーブルの護り手・ロード")
+    page.select_option('[data-addstar="0"]', "3")
+    page.tap('[data-act="add"]')
+    saved(page)
+    assert page.locator(".sec").count() == 3
+    assert "トーブルの護り手・ロード★3（7点満点）" in page.inner_text(".eval.good")
+    assert page.inner_text("#score-num") == "54.5"  # 20.5 + 1 + 26 + 7
+    quick(page, "傷だらけのプライド")
+    assert page.locator(".sec").count() == 3
+    assert page.inner_text("#score-num") == "53.5"
+    print("Displayed scoring rules, one-star correction, pink stars and scenario/faction replacement OK")
+
+
 def run():
     parser = argparse.ArgumentParser()
     parser.add_argument("--webkit", action="store_true")
@@ -258,6 +295,7 @@ def run():
             data = make_history(fresh())
             restore(fresh(), data)
             no_storage(fresh())
+            check_scoring_edits(fresh())
             assert not errors, errors
         finally:
             browser.close()

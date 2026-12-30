@@ -59,8 +59,9 @@ const Comparison=(()=>{
       return `<tr class="${x===y?"j-same":""}">${bar(x,y,cap,0)}
         <th scope="row">${label}<small>${cap}点満点</small></th>${bar(x,y,cap,1)}</tr>`;
     }).join("");
-    const core=a.coreMissing||b.coreMissing?`<tr class="${a.coreMissing===b.coreMissing?"j-same":""}">
-        <td>×${a.factor}</td><th scope="row">核なし補正</th><td>×${b.factor}</td></tr>`:"";
+    const factorCell=sc=>`<td>×${sc.factor}<small>${sc.correction||"補正なし"}</small></td>`;
+    const core=a.correction||b.correction?`<tr class="${a.correction===b.correction?"j-same":""}">
+        ${factorCell(a)}<th scope="row">個体補正</th>${factorCell(b)}</tr>`:"";
     return `<section class="game-panel versus-top">
       <div class="versus-pair">${summary(left,a,0)}${summary(right,b,1)}
         <button data-j="swap" aria-label="左右を入れ替え"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
