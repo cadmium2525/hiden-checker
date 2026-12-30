@@ -4,22 +4,42 @@
 const Family=(()=>{
   const overrides=new Map();
   const chosen=new Map();
+  let restored=null;
   function key(i){return slots[i].imgURL||i;}
   function pairKey(i){
     return JSON.stringify([key(0),key(i)]);
   }
+  function reset(){
+    overrides.clear();chosen.clear();restored=null;
+  }
+  function restore(state){
+    reset();
+    if(!state)return;
+    restored=state;
+    state.manual.forEach((name,i)=>{if(name)chosen.set(key(i),name);});
+    state.choices.forEach((value,i)=>overrides.set(pairKey(i+1),value));
+  }
   function calculate(){
-    const species=slots.map((s,i)=>chosen.get(key(i))||Portraits.identify(s.portrait));
+    return fromState({
+      detected:restored?.detected||slots.map(s=>Portraits.identify(s.portrait)||""),
+      matches:restored?.matches||[1,2].map(i=>Portraits.evidence(slots[0].portrait,slots[i].portrait)),
+      manual:slots.map((s,i)=>chosen.get(key(i))||""),
+      choices:[1,2].map(i=>overrides.get(pairKey(i))||"auto")
+    });
+  }
+  function fromState(state){
+    const {detected,manual,matches,choices}=state;
+    const species=detected.map((name,i)=>manual[i]||name);
     const pairs=[1,2].map(i=>{
-      const auto=Portraits.judge(slots[0].portrait,slots[i].portrait,chosen.get(key(0)),chosen.get(key(i)));
-      const choice=overrides.get(pairKey(i))||"auto";
+      const auto=Portraits.decide(matches[i-1],species[0],species[i],manual[0]||manual[i]);
+      const choice=choices[i-1];
       return {index:i,choice,auto,same:choice==="auto"?auto.same:choice==="same"};
     });
     const hits=pairs.filter(p=>p.same);
     const penalty=[0,10,25][hits.length];
     const reason=hits.length===2?"3体とも同じモンスター":
-      hits.length===1?"親と"+slotLabel(hits[0].index)+"が同じモンスター":"親との一致なし";
-    return {pairs,penalty,reason,species};
+      hits.length===1?"親と"+SLOT_LABELS.family[hits[0].index]+"が同じモンスター":"親との一致なし";
+    return {pairs,penalty,reason,species,state};
   }
   function image(i,interactive=true){
     const slot=slots[i];
@@ -92,7 +112,7 @@ const Family=(()=>{
   function chooseSpecies(i){
     const body=guide.querySelector(".guideBody");
     const current=chosen.get(key(i))||"";
-    const auto=Portraits.identify(slots[i].portrait);
+    const auto=restored?.detected[i]??Portraits.identify(slots[i].portrait);
     guide.querySelector("h2").textContent=slotLabel(i)+"の種族を選択";
     const option=(value,text)=>`<button type="button" data-kind="${esc(value)}"
       aria-pressed="${current===value}">${esc(text)}</button>`;
@@ -208,5 +228,5 @@ const Family=(()=>{
     if(!guide.open)guide.showModal();
     guide.scrollTop=0;
   }
-  return {calculate,panel,summary,select,chooseSpecies,manage,reset(){overrides.clear();chosen.clear();}};
+  return {calculate,fromState,restore,panel,summary,select,chooseSpecies,manage,reset};
 })();

@@ -111,17 +111,21 @@ const Portraits=(()=>{
     store(next);
     return "";
   }
-  function judge(parent,relative,chosenParent,chosenRelative){
-    const left=chosenParent||identify(parent),right=chosenRelative||identify(relative);
-    // 今回の種族指定を最優先。未指定時はユーザーが作った組み合わせを優先。
-    if(!chosenParent&&!chosenRelative){
-      const a=lookup(parent),b=lookup(relative);
-      if(a&&b)return a===b?{same:true,note:"登録が一致"}:{same:false,note:"別グループ"};
-    }
+  // 履歴には判定に必要な結果だけを渡す。画像とその特徴量は含めない。
+  function evidence(parent,relative){
+    const a=lookup(parent),b=lookup(relative);
+    return {group:a&&b?a===b:null,similar:similar(parent,relative)};
+  }
+  function decide({group,similar},left,right,manual){
+    if(!manual&&group!==null)return {same:group,note:group?"登録が一致":"別グループ"};
     if(left&&right)return left===right?{same:true,note:"種族が一致"}:{same:false,note:"別の種族"};
-    if(similar(parent,relative))return {same:true,note:"イラスト一致"};
+    if(similar)return {same:true,note:"イラスト一致"};
     return {same:false,note:"未判定"};
   }
-  return {read,identify,judge,link,similar,lookup,
+  function judge(parent,relative,chosenParent,chosenRelative){
+    return decide(evidence(parent,relative),chosenParent||identify(parent),
+      chosenRelative||identify(relative),chosenParent||chosenRelative);
+  }
+  return {read,identify,judge,link,similar,lookup,evidence,decide,
     groups:()=>saved,remove:i=>store(saved.filter((_,k)=>i!==k))};
 })();

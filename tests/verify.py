@@ -167,9 +167,12 @@ def test_scenario_list(page):
           ["noramon","セイリュウ",1],["boss","ハクタク・妖",1],["monrui","魔族",1],
           ["noble","高貴なる魔族","pyy"],["road","紅華の先導者","ppy"]]}
       ]}""")
-    for i, count, score in [(0, 11, "79.0"), (1, 17, "80.2")]:
-        page.tap('[data-mode="single"]')
-        page.set_input_files('[data-file="0"]', shot)
+    prior = page.evaluate("Records.read().then(d=>d.rows.length)")
+    page.tap('[data-mode="single"]')
+    page.set_input_files('[data-file="0"]', shot)
+    for i, count, score in [(0, 11, "79.0"), (1, 17, "80.2"), (0, 11, "79.0")]:
+        if page.locator('[data-nav="pick"]').count():
+            page.tap('[data-nav="pick"]')
         page.wait_for_selector(".candidate")
         assert page.locator(".candidate").count() == 2
         page.tap(f'[data-capture="one"][data-index="{i}"]')
@@ -181,8 +184,17 @@ def test_scenario_list(page):
             assert page.evaluate("computeResult().scores[0].cats.otherWhite") == 3.75
         else:
             assert "シナリオ・陣営なし" in page.inner_text(".eval.bad")
-        page.tap('[data-nav="home"]')
-    print("Comparison list: both candidates and 28 secret cards scored correctly")
+        page.wait_for_function('document.querySelector(".j-strip [role=status]")?.textContent==="履歴に保存済み"')
+    # One list, two distinct scores. Choosing the first candidate again must reuse its record.
+    page.tap('[data-j="pick"]')
+    page.wait_for_selector(".j-candidate")
+    assert page.locator(".j-candidate").count() == prior + 2
+    page.locator(".j-candidate").filter(has_text="80.2").tap()
+    page.tap('[data-j="duel"]')
+    assert "B が 1.2点" in page.inner_text(".versus-message")
+    page.tap('.back-btn[data-j="pick"]')
+    page.tap('[data-nav="home"]')
+    print("Comparison list: 28 secret cards, two history records after reselection, 1.2 point gap OK")
 
 
 def test_result_art(page):
@@ -389,7 +401,7 @@ def test_ui(page):
     tap('[data-capture="split"]')
     review_counts([8, 11, 13])
     tap('[data-capture="zoom"]')
-    assert page.is_visible("#guide img")
+    page.wait_for_selector("#guide img", state="visible")
     tap("#guide button")
     select_once(page, '[data-role="1"]', "0")
     assert page.input_value('[data-role="0"]') == "1"

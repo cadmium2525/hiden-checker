@@ -141,10 +141,11 @@ a{color:var(--teal)}
 </style>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="screens.css?v=7">
+<link rel="stylesheet" href="journal.css?v=1">
 <script src="species-data.js?v=2"></script>
 <script src="species.js?v=2"></script>
-<script src="portraits.js?v=2"></script>
-<script src="family.js?v=3"></script>
+<script src="portraits.js?v=3"></script>
+<script src="family.js?v=4"></script>
 <script src="detail.js?v=2"></script>
 <script src="lineage.js?v=3"></script>
 <script src="capture.js?v=3"></script>
@@ -177,7 +178,12 @@ a{color:var(--teal)}
   <h3>4　親と同じモンスターか確認</h3>
   <p>イラストを34種族のデータと照合します。見た目が違っても親と同じ種族なら減点します。判定できない場合は減点しません。「親との一致」で種族を選び直すか、祖父母ごとに「同じ」「別」を指定できます。</p>
   <p>立ち絵とアイコンの構図が大きく違う場合は「イラストの登録・管理」で同じグループに登録すると、次回から自動で判定できます。</p>
-  <p class="note">画像はこの端末内で処理します。自分で登録したグループ名とイラストの特徴だけがブラウザに残ります。</p>
+  <h3>5　履歴から開く・比較する</h3>
+  <p>すべての枠に秘伝が入ると、診断結果をこのブラウザに自動保存します。履歴を開いて名前や星を直すと、同じ履歴が更新されます。★を押すとお気に入りに登録できます。</p>
+  <p>「2体を比較」で単体や親・祖父母の履歴から2体を選ぶと、同じ条件で最新の配点を比べられます。</p>
+  <h3>6　機種変更の前に</h3>
+  <p>「バックアップ」で履歴をファイルに保存し、新しい端末で読み込んでください。ブラウザのデータを消すと履歴も消えます。</p>
+  <p class="note">スクショは端末内で処理し、履歴には残しません。別途登録したイラストの特徴とグループ名はバックアップの対象外です。</p>
 </template>
 <div class="wrap"><main id="app" tabindex="-1"></main></div>
 <div class="toast" id="toast" role="status"></div>
@@ -326,11 +332,11 @@ function scenarioPoints(s){
   const kind=s.cat==="faction"?"faction":s.tier==="top"?"top":"allstat";
   return starVal(SCENARIO_POINTS[kind],s.star);
 }
-function otherWhiteBase(s){
+function otherWhiteBase(s,rate=penalty){
   const st=s.star;
   if(s.cat==="ex")return starVal([2.1,2.3,2.5],st);
-  if(s.cat==="tournament"&&s.tier==="mid")return Math.max(0,2.4-0.3*(st-1)*penalty); // ★1/2/3=2.4/2.1/1.8（ペナルティ100%時）
-  if(s.cat==="tournament"&&s.tier==="weak")return Math.max(0,1.5-0.3*(st-1)*penalty); // ★1/2/3=1.5/1.2/0.9（ペナルティ100%時）
+  if(s.cat==="tournament"&&s.tier==="mid")return Math.max(0,2.4-0.3*(st-1)*rate); // ★1/2/3=2.4/2.1/1.8（ペナルティ100%時）
+  if(s.cat==="tournament"&&s.tier==="weak")return Math.max(0,1.5-0.3*(st-1)*rate); // ★1/2/3=1.5/1.2/0.9（ペナルティ100%時）
   return 0;
 }
 function isApt(s){return s.cat==="aptDist"||s.cat==="aptTerrain";}
@@ -368,7 +374,7 @@ function secretStrength(s){
   return (s.cat==="noble"||s.cat==="road")?(s.yellow||0)+(s.pink||0)*2:s.star;
 }
 function effectiveSecrets(secrets){
-  const byName={},order=[];
+  const byName=Object.create(null),order=[];
   secrets.forEach(function(s){
     if(!(s.name in byName)){byName[s.name]=s;order.push(s.name);}
     else if(secretStrength(s)>secretStrength(byName[s.name]))byName[s.name]=s;
@@ -398,7 +404,7 @@ function effectiveSecrets(secrets){
   })();
   return list;
 }
-function scoreMonster(secrets){
+function scoreMonster(secrets,rate=penalty){
   const detail={}; secrets.forEach(function(s){detail[s.id]=0;});
   const effective=effectiveSecrets(secrets);
   const cats={}; ALLOC.forEach(function(a){cats[a[0]]=0;});
@@ -420,7 +426,7 @@ function scoreMonster(secrets){
       .sort(function(a,b){return a.star-b.star;})
       .forEach(function(s){
         const st=Math.min(3,Math.max(1,s.star));
-        const base=Math.max(0,0.75-0.2*(st-1)*penalty);
+        const base=Math.max(0,0.75-0.2*(st-1)*rate);
         const v=Math.min(base,Math.max(0,24-total));
         detail[s.id]+=v;total+=v;
       });
@@ -456,7 +462,7 @@ function scoreMonster(secrets){
   // 大会秘伝総数 6
   cats.tourCount=TOUR_COUNT_CURVE[Math.min(TOUR_COUNT_CURVE.length-1,tour.length)];
   // その他白秘伝（EXトレと中堅・弱い大会秘伝）
-  cats.otherWhite=weightedSum(effective.filter(isOtherWhite).map(function(s){return{s:s,base:otherWhiteBase(s)};}),
+  cats.otherWhite=weightedSum(effective.filter(isOtherWhite).map(function(s){return{s:s,base:otherWhiteBase(s,rate)};}),
     [1,0.75,0.55,0.4,0.28,0.18,0.12,0.08],OTHER_WHITE_LIMIT,detail);
   // 適性5（距離・地形合わせて1枠、effectiveSecretsで1つに絞り済み）/ ステータス4 / モン類1
   cats.apt=weightedSum(effective.filter(isApt).map(function(s){return{s:s,base:aptBase(s)};}),[1],5,detail);
@@ -515,7 +521,7 @@ function commonScore(slotSecretsList){
 "use strict";
 /* ============ 状態 ============ */
 let mode="single";
-let screen="home"; // home / pick / loading / result
+let screen="home"; // home / pick / loading / result / journal
 let uid=1;
 let criteriaOpen=false;
 let scoreAnimToken=0;
@@ -549,17 +555,20 @@ const app=document.getElementById("app");
 
 /* ============ 結果計算 ============ */
 function computeResult(){
-  const idx=activeIndices();
-  const scores=idx.map(function(i){return scoreMonster(slots[i].secrets);});
+  return scoreLineup(activeIndices().map(i=>slots[i]),penalty,mode==="family"?Family.calculate():null);
+}
+// 履歴も同じ計算式で採点し直す。表示中の診断や設定は書き換えない。
+function scoreLineup(members,rate,family){
+  const idx=members.map((_,i)=>i);
+  const scores=members.map(sl=>scoreMonster(sl.secrets,rate));
   let total,common=null,avg=null;
-  if(mode==="single"){
+  if(!family){
     total=scores[0].total;
   }else{
     avg=scores.reduce(function(a,s){return a+s.total;},0)/3;
-    common=commonScore(slots.map(function(sl){return sl.secrets;}));
+    common=commonScore(members.map(function(sl){return sl.secrets;}));
     total=avg*0.75+common.points;
   }
-  const family=mode==="family"?Family.calculate():null;
   const beforePenalty=Math.min(100,total);
   total=Math.max(0,beforePenalty-(family?.penalty||0));
   return {idx,scores,total,common,avg,beforePenalty,family};
@@ -752,6 +761,7 @@ guide.addEventListener("close",()=>{
 let includeImages=true;
 function renderHome(){
   includeImages=true;
+  Journal.reset();
   screen="home";scoreAnimToken++;
   slots.forEach(clearSlot);Capture.reset();
   app.innerHTML=`
@@ -773,7 +783,8 @@ function renderHome(){
         <span class="cta">スクショ1〜3枚で始める</span>
       </button>
     </div>
-    <p class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z"/><path d="m8 12 3 3 5-6"/></svg>画像は端末内で処理され、外部に送信されません</p>
+    ${Journal.menu()}
+    <p class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z"/><path d="m8 12 3 3 5-6"/></svg>画像は送信せず、診断履歴はこのブラウザに保存します</p>
   </section>
   <footer><span>非公式ファンツール</span></footer>`;
   window.scrollTo(0,0);
@@ -821,6 +832,7 @@ async function startDiagnosis(){
   if(activeIndices().some(function(i){return !slots[i].imgEl;})){
     toast("画像をすべて選んでください");return;
   }
+  Journal.begin();
   renderLoading();
   const started=Date.now();
   try{
@@ -924,7 +936,8 @@ const FREE_CATS=[
 // 不確かな行だけ、該当カードを元の画像から等比で表示する。
 function evidenceHTML(i,s){
   const sl=slots[i],card=sl.det?.cards[s.cardIndex];
-  if(!s.needCheck||!card||!sl.imgEl)return "";
+  if(!s.needCheck)return "";
+  if(!card||!sl.imgEl)return s.name.startsWith("未認識")?"":`<button class="verify-card" data-act="accept" data-slot="${i}" data-id="${s.id}">✓ この内容でOK</button>`;
   const w=card.x1-card.x0,h=card.y1-card.y0;
   const iw=sl.imgEl.naturalWidth,ih=sl.imgEl.naturalHeight;
   const x=100*card.x0/Math.max(1,iw-w),y=100*card.y0/Math.max(1,ih-h);
@@ -959,7 +972,7 @@ function secretRowHTML(i,s,pts){
         (n===s.name?' class="on"':"")+'>'+esc(n)+'</button>';
     }).join("")+'</span>':"";
   return '<div class="sec'+(s.needCheck?" warn-row":"")+'">'+
-    '<input class="nm" type="text" list="dict-list" value="'+esc(s.name)+'" '+
+    '<input class="nm" type="text" maxlength="512" list="dict-list" value="'+esc(s.name)+'" '+
       'data-rename="'+i+'" data-id="'+s.id+'" aria-label="秘伝名（検索して修正）">'+
     '<span class="badge">'+esc(badge)+'</span>'+
     (s.needCheck?'<span class="badge warn">'+(mode==="family"?slotLabel(i)+"・":"")+'要確認</span>':"")+ctrl+
@@ -979,14 +992,14 @@ function slotPanelHTML(i,sc){
   return '<section class="slot-panel" id="slot-'+i+'">'+
     '<div class="slot-head"><span class="slot-tag">'+slotLabel(i)+'</span>'+
       (sl.imgURL?'<button class="slot-preview" data-source="'+i+'" aria-label="画像を拡大"><img src="'+sl.imgURL+'" alt=""></button>':"")+
-      '<input type="text" data-monster-name="'+i+'" aria-label="モンスター名" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
+      '<input type="text" maxlength="512" data-monster-name="'+i+'" aria-label="モンスター名" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
     '<span class="slot-score" data-slot-score="'+i+'">'+slotScoreHTML(i,sc)+'</span></div>'+
     (sl.ocrMsg && !(sl.ocrErr && sl.secrets.length)?'<p class="ocr-msg'+(sl.ocrErr?" err":"")+'">'+esc(sl.ocrMsg)+(reviewCount?'<b>要確認 ' + reviewCount + '件</b>':"")+'</p>':"")+
     '<div class="secret-list">'+
       rows+
     '</div>'+
     '<div class="addbox"><h3>秘伝を追加</h3><div class="addrow">'+
-      '<input type="text" data-addname="'+i+'" list="dict-list" aria-label="追加する秘伝名" placeholder="秘伝名で検索">'+
+      '<input type="text" maxlength="512" data-addname="'+i+'" list="dict-list" aria-label="追加する秘伝名" placeholder="秘伝名で検索">'+
       '<select data-addcat="'+i+'" aria-label="辞書にない秘伝のカテゴリ">'+
         FREE_CATS.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>';}).join("")+'</select>'+
       '<select data-addstar="'+i+'" aria-label="星数">'+
@@ -1050,6 +1063,7 @@ function renderResult(animate,addedSlot=-1){
       </button>
     </div>
     ${hasImage && firstMissing===undefined?`<label class="include"><input type="checkbox" id="include-images" ${includeImages?"checked":""}>保存画像に読み取り元の画像を含める</label>`:""}
+    <div id="record-strip"></div>
     ${Family.panel(res)}
     ${evalHTML(res)}
     ${commonNamesHTML(res)}
@@ -1066,6 +1080,7 @@ function renderResult(animate,addedSlot=-1){
     </div>
     ${criteriaHTML()}
   </section>`;
+  Journal.track(res);
   const det=document.getElementById("criteria");
   det.addEventListener("toggle",()=>{criteriaOpen=det.open;});
   if(animate){
@@ -1109,6 +1124,7 @@ function updateDynamic({keepKinship=false}={}){
   if(screen!=="result")return;
   scoreAnimToken++;
   const res=computeResult();
+  Journal.track(res);
   const live=document.getElementById("live-num");
   if(live)live.textContent=fmt(res.total);
   const hero=document.getElementById("score-hero");
@@ -1214,8 +1230,12 @@ app.addEventListener("click",function(e){
   if(nav){
     const to=nav.dataset.nav;
     if(to==="home")renderHome();
-    else if(to==="pick")Capture.pick();
+    else if(to==="pick"){
+      if(!slots.some(sl=>sl.imgURL))Family.reset();
+      Capture.pick();
+    }
     else if(to==="manual"){
+      Journal.begin();
       slots.forEach(clearSlot);Capture.reset();
       renderResult(false);
       window.scrollTo(0,0);
@@ -2330,6 +2350,12 @@ function buildExportImage(field,mascot){
   }
 }
 
+</script>
+<script src="records.js?v=1"></script>
+<script src="comparison.js?v=1"></script>
+<script src="journal.js?v=1"></script>
+<script>
+"use strict";
 /* ============ 初期化 ============ */
 (function init(){
   // ガイドと結果画面の採点表を、実際の配点から生成する。
