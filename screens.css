@@ -457,3 +457,24 @@ button.candidate{background:var(--mint);border-color:var(--teal);box-shadow:0 3p
  .species-button{font-size:11px;flex-direction:column;gap:0}
  .species-button svg{height:10px}
 }
+
+.edit-icon,.icon-options button{
+ display:grid;place-items:center;gap:4px;padding:0;color:var(--teal);background:var(--panel2);
+ border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:44px;font-size:13px;font-weight:800}
+.edit-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-width:1.8}
+.edit-icon:has(img){border:none;background:transparent}
+.manual-start .slot-head:not(:has(.slot-score small)) .edit-icon:has(svg){display:flex;gap:6px;padding:0 10px}
+.manual-start .slot-head:not(:has(.slot-score small)) .edit-icon:has(svg)::after{content:"アイコンを追加"}
+.slot-head .edit-icon img{width:42px;height:42px;border-radius:50%}
+.icon-editor{text-align:center;padding:10px 0}
+.icon-editor .small-btn{width:min(100%,260px);margin:4px auto}
+.icon-editor p{max-width:32em;margin:10px auto;text-align:left}
+.icon-editor [role=status]{font-size:14px;text-align:center;color:var(--sub)}
+.icon-editor .monster-icon{width:64px}
+.icon-options{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px auto 0}
+.icon-options button{width:auto;padding:7px}
+.icon-options button:hover,.edit-icon:hover{border-color:var(--teal)}
+.species-picker .note{text-align:center;font-size:13px;margin:0 0 12px}
+.species-list button{min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;
+ flex-wrap:wrap;gap:4px;min-height:44px}
+.species-list .monster-icon{width:28px;border-width:1px}

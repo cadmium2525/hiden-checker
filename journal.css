@@ -323,3 +323,17 @@
  .versus-table th{font-size:12px}
  .versus-art{width:78px}
 }
+
+/* 個体のアイコン。画像のない既存の履歴はこれまでの評価イラストを使う。 */
+.monster-icon{border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--frame);aspect-ratio:1}
+.j-open .monster-icon{object-fit:cover}
+.j-fact .monster-icon{width:clamp(36px,10vw,48px);margin:2px auto;display:block;border-width:1px}
+.j-fact .monster-icon.blank{display:grid;place-items:center;font-size:20px;color:var(--sub);border:1px dashed var(--line)}
+.j-pick-face{flex:none;position:relative;display:flex}
+.j-pick-face .monster-icon{width:clamp(43px,12vw,60px)}
+.j-pick-face .monster-icon+.j-letter{position:absolute;bottom:-3px;right:-4px;width:23px;height:23px;
+ font-size:14px;box-shadow:0 0 0 2px var(--panel)}
+.j-with-icons{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;
+ font-size:15px;font-weight:800;cursor:pointer;margin-bottom:10px}
+.j-with-icons input{width:21px;height:21px;accent-color:var(--teal);margin:0}
+.versus-art.monster-icon{margin-block:10px 4px;width:clamp(74px,20vw,96px)}

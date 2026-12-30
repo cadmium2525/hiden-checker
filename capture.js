@@ -61,7 +61,8 @@ const Capture=(()=>{
       }
       return sections.map((s,i)=>({
         art:Portraits.read(px,s.face,s.detail&&s.role===0), src:area(cv,s.face,150,150).toDataURL(),
-        label:s.role!=null?slotLabel(s.role):"候補"+(i+1)
+        icon:MonsterIcons.thumbnail(cv,s.face,s.detail&&s.role===0),
+        label:s.role!=null?SLOT_LABELS.family[s.role]:"候補"+(i+1)
       })).filter(ref=>ref.art);
     }finally{cv.width=cv.height=1;}
   }
@@ -119,7 +120,9 @@ const Capture=(()=>{
         const capture=await bitmapURL(photo,image);
         const avatar=part.face?await bitmapURL(photo,area(cv,part.face,192,192)):null;
         const portrait=Portraits.read(px,part.face,part.detail&&part.role===0);
-        photo.sections.push({...part,photo,det,heading,capture,avatar,portrait});
+        const icon=portrait?MonsterIcons.thumbnail(cv,part.face,part.detail&&part.role===0):"";
+        const power=PowerReader.read(px,part);
+        photo.sections.push({...part,photo,det,heading,capture,avatar,portrait,icon,power});
       }
       cv.width=cv.height=1;
       return photo;
@@ -242,8 +245,15 @@ const Capture=(()=>{
     const options=[0,1,2,-1].map(r=>`<option value="${r}" ${r===roles[i]?"selected":""}>${r<0?"対象外":slotLabel(r)}</option>`).join("");
     return `<select data-role="${i}" aria-label="候補${i+1}の役割" ${groups[i].best.cards.length?"":"disabled"}>${options}</select>`;
   }
+  // 画面の並び順ではなく、同一個体と確認できた見出しの値を使う。
+  // 複数画像で読みが異なるときは誤った値で埋めない。
+  function groupPower(group){
+    const values=new Set(group.parts.map(p=>p.power).filter(v=>v!=null));
+    return values.size===1?[...values][0]:null;
+  }
   function candidate(g,i,single){
     const s=g.best,identity=g.header||s;
+    const power=groupPower(g);
     const species=Portraits.identify(identity.portrait);
     const sources=g.header?[identity.photo,s.photo]:[s.photo];
     const label=individual?slotLabel(pickingSlot):sources.map(ph=>photos.indexOf(ph)+1).sort().join("・")+"枚目";
@@ -253,6 +263,7 @@ const Capture=(()=>{
     const content=`<span class="candidate-info">
       <img src="${identity.heading}" alt="${label}の候補${i+1}" class="${identity.bar?"name-band":"card-strip"}">
       <span class="candidate-meta">${label}・秘伝${count}件 ${species?"<b>"+esc(species)+"</b>":""}
+        ${power==null?"":"<span>総合力 "+fmtPower(power)+"</span>"}
         ${note?`<b class="${s.clipped||!count?"warning":""}">${note}</b>`:""}</span>
     </span>`;
     if(single)return `<button class="candidate" data-capture="one" data-index="${i}">
@@ -319,6 +330,8 @@ const Capture=(()=>{
     slot.det=s.det;
     slot.avatar=s.avatar;
     slot.portrait=s.portrait;
+    slot.icon=(group.header||group.best).icon||"";
+    slot.power=slot.readPower=groupPower(group);
     if(edits.has(s.capture))Object.assign(slot,edits.get(s.capture));
     slot.merged=group.parts.length>1;
   }

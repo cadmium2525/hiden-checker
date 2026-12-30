@@ -85,6 +85,7 @@ const Journal=(()=>{
     active={...data,id:active?.id||Records.createId(),createdAt:active?.createdAt||now,
       updatedAt:Math.max(now,active?.createdAt||0),favorite:active?.favorite||false,score:shownScore(result.total)};
     if(photoKey)photos.set(photoKey,active);
+    MonsterIcons.update(active);
     write(active);
   }
   function openRecord(row){
@@ -97,6 +98,7 @@ const Journal=(()=>{
       row.members.forEach((m,i)=>{
         slots[i].name=m.name;
         slots[i].power=m.power??null;
+        slots[i].icon=m.icon||"";
         // 手動で決めたカテゴリを、後から追加された同名の辞書項目で変えない。
         slots[i].secrets=m.secrets.map(s=>({...s,id:uid++}));
       });
@@ -136,6 +138,7 @@ const Journal=(()=>{
     if(serial!==token||screen!=="journal")return;
     releaseList();
     dbState=data;rows=data.rows;
+    MonsterIcons.index(rows);
     if(page!=="backup")indexRows();
     draw();
   }
@@ -295,11 +298,14 @@ const Journal=(()=>{
   function familyFacts(row,hits){
     const showPower=row.members.some(m=>m.power!=null);
     const filtered=query.genre||hits.some(hit=>!hit);
-    if(!showPower&&!filtered)return "";
+    const images=row.members.map((m,i)=>MonsterIcons.get(row,i));
+    const withImages=images.some(Boolean);
+    if(!showPower&&!filtered&&!withImages)return "";
     return `<span class="j-facts">${row.members.map((m,i)=>{
       const text=matchText(hits[i]);
       return `<span class="j-fact${filtered&&hits[i]?" hit":""}">
         <span>${SLOT_LABELS.family[i]}${text?` <b>${text}</b>`:""}</span>
+        ${withImages?MonsterIcons.img(images[i])||'<span class="monster-icon blank" aria-hidden="true">?</span>':""}
         <span class="j-member">${esc(title(m))}</span>
         ${showPower?`<span class="j-value">総合力 <strong>${fmtPower(m.power)}</strong></span>`:""}
       </span>`;
@@ -315,7 +321,7 @@ const Journal=(()=>{
         <time>${dates.format(row.createdAt)}</time>${star(row)}
         <button data-j="delete" data-record="${row.id}" aria-label="この履歴を削除">${icon("trash")}</button></div>
       <button class="j-open" data-j="open" data-record="${row.id}">
-        <img src="assets/${scoreArt(score.total)}.webp" loading="lazy" alt="">
+        ${MonsterIcons.img(MonsterIcons.get(row,0))||`<img src="assets/${scoreArt(score.total)}.webp" loading="lazy" alt="">`}
         <span class="j-summary">
           <strong>${one?"":'<small>親</small>'}${esc(title(first))}</strong>
           ${one?powerTag(first)+matchTag(hits[0]):matchTag()}
@@ -337,7 +343,8 @@ const Journal=(()=>{
     const pos=selected.indexOf(key);
     const parent=row.mode==="family"&&item.index!==0?"親 "+title(row.members[0])+" ・ ":"";
     return `<button class="j-candidate" data-j="toggle" data-key="${key}" aria-pressed="${pos>=0}">
-      <span class="j-letter" data-pos="${pos}">${pos===-1?"＋":"AB"[pos]}</span>
+      <span class="j-pick-face">${MonsterIcons.img(MonsterIcons.get(row,item.index))}
+        <span class="j-letter" data-pos="${pos}">${pos===-1?"＋":"AB"[pos]}</span></span>
       <span class="j-summary">
         <strong><small>${role}</small>${esc(name)}${row.favorite?'<span class="j-gold"> ★</span>':""}</strong>
         ${powerTag(member)}${matchTag(item.hits[0])}
@@ -355,10 +362,10 @@ const Journal=(()=>{
   }
 
   // バックアップと削除
-  function fileFor(rows){
+  function fileFor(rows,withIcons=false){
     const date=new Date();
     const day=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,"0")).join("");
-    return new File([Records.backup(rows)],"hiden-history-"+day+".json",{type:"application/json"});
+    return new File([Records.backup(rows,withIcons)],"hiden-history-"+day+".json",{type:"application/json"});
   }
   function backupView(){
     const single=rows.filter(r=>r.mode==="single").length;
@@ -370,6 +377,7 @@ const Journal=(()=>{
         <div>単体 ${single}件　親・祖父母 ${rows.length-single}件<br>お気に入り ${rows.filter(r=>r.favorite).length}件</div>
       </div>
       <p>名前・総合力・秘伝・星・採点設定・親との一致判定・お気に入りをまとめて保存します。スクショとイラストの登録データは含みません。</p>
+      ${rows.some(r=>r.members.some(m=>m.icon))?'<label class="j-with-icons"><input id="j-with-icons" type="checkbox">アイコンも含める</label>':""}
       <div class="j-file-actions"><button class="small-btn primary" data-j="download" ${rows.length?"":"disabled"}>${icon("download")}JSONを保存</button>
       ${canShare?'<button class="small-btn" data-j="share" '+(rows.length?"":"disabled")+'>共有する</button>':""}</div>
       <p class="j-note">機種変更やブラウザのデータ削除の前に、ファイルを別の場所に保管してください。</p>
@@ -411,7 +419,10 @@ const Journal=(()=>{
   async function exportFile(share){
     // 画面で確認した件数を保存し、共有ダイアログをタップと同じ処理内で開く。
     if(!rows.length)throw new Error("empty");
-    const file=fileFor(rows);
+    const file=fileFor(rows,!!document.getElementById("j-with-icons")?.checked);
+    if(file.size>32*1024*1024){
+      toast("復元できる容量は32MBまでです。アイコンを外すか履歴の件数を減らしてください。");return;
+    }
     if(share){
       try{await navigator.share({files:[file]});}
       catch(error){if(error.name!=="AbortError")toast("共有できませんでした。「JSONを保存」をお試しください。");}

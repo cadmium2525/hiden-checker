@@ -1,5 +1,5 @@
 "use strict";
-// 1診断ごとに1レコード。画像、画像URL、OCRの生テキストは永続化しない。
+// 1診断ごとに1レコード。元のスクショ、blob URL、OCRの生テキストは保存しない。
 const Records=(()=>{
   const format="hiden-checker.history",version=1;
   const allowed=new Set([...DICT.map(d=>d.cat+"|"+d.tier),...FREE_CATS.map(c=>c[0])]);
@@ -74,6 +74,7 @@ const Records=(()=>{
       members:result.idx.map(i=>({
         name:slots[i].name,
         ...(slots[i].power==null?{}:{power:slots[i].power}),
+        ...(slots[i].icon?{icon:slots[i].icon}:{}),
         secrets:slots[i].secrets.map(({name,cat,tier,star,yellow,pink,needCheck,candidates})=>
           ({name,cat,tier,star,yellow,pink,needCheck,candidates:[...candidates]}))
       })),
@@ -85,8 +86,9 @@ const Records=(()=>{
       secrets:member.secrets.map((s,i)=>({...s,id:i+1}))
     })),row.rate/100,row.family?Family.fromState(row.family):null);
   }
-  function backup(rows){
-    return new Blob([JSON.stringify({format,version,exportedAt:Date.now(),records:rows})],
+  function backup(rows,withIcons=false){
+    const filter=withIcons?null:(key,value)=>key==="icon"?undefined:value;
+    return new Blob([JSON.stringify({format,version,exportedAt:Date.now(),records:rows},filter)],
       {type:"application/json"});
   }
 
@@ -126,7 +128,9 @@ const Records=(()=>{
       check(m&&short(m.name)&&list(m.secrets,1,512));
       // 総合力を含まない従来のバックアップも同じ形式で読み込む。
       check(m.power==null||integer(m.power,0,Number.MAX_SAFE_INTEGER));
-      return {name:m.name,...(m.power==null?{}:{power:m.power}),secrets:m.secrets.map(secret)};
+      check(m.icon==null||typeof m.icon==="string"&&m.icon.length>0);
+      return {name:m.name,...(m.power==null?{}:{power:m.power}),
+        ...(m.icon?{icon:m.icon}:{}),secrets:m.secrets.map(secret)};
     });
     if(mode==="single")check(r.family===null);
     const family=mode==="family"?familyData(r.family):null;
@@ -140,6 +144,8 @@ const Records=(()=>{
     if(data.version!==version)throw new Error("このバージョンのバックアップには対応していません。");
     const rows=data.records.map(record);
     check(new Set(rows.map(r=>r.id)).size===rows.length);
+    const icons=new Set(rows.flatMap(r=>r.members.map(m=>m.icon)).filter(Boolean));
+    for(const src of icons)check(await MonsterIcons.verify(src));
     return rows;
   }
   function createId(){

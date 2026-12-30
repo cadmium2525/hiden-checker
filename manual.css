@@ -30,10 +30,10 @@
  .power-tag,.j-match{font-size:12px}
 }
 @media(max-width:469px){
- .slot-head:has(.slot-preview){display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
+ .slot-head{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
  .slot-head .slot-preview{justify-self:start}
- .slot-head:has(.slot-preview) .slot-score{grid-column:3/-1;grid-row:1;text-align:right}
- .slot-head:has(.slot-preview) .name-field{grid-column:1/4}
+ .slot-head .slot-score{grid-column:3/-1;grid-row:1;text-align:right}
+ .slot-head .name-field{grid-column:1/4}
 }
 @media(max-width:370px){
  .slot-head .power-field{width:94px}

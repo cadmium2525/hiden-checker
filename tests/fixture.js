@@ -1,6 +1,6 @@
 // Synthetic input for browser tests. No screenshots or account data are stored.
 // Coordinates are in a 591 x 1280 viewport, before scaling and scrolling.
-function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=false,blank=false,detail=false,faces=[0,1,2],names=["リオ","カイ","レオン"]}={}) {
+function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=false,blank=false,detail=false,powers=[],faces=[0,1,2],names=["リオ","カイ","レオン"]}={}) {
   const palettes={
     status:["#6898c8","#c3deff","ステータス"],apt:["#75af39","#c8f7a6","適性"],
     skill:["#ca505c","#ffcbca","技"],white:["#969694","#f5f5f5","大会"],
@@ -92,6 +92,34 @@ function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=fal
     rect(-16,-17,15+id*4,13,["#111022","#fcc335","#551368","#1495a5"][id],4);
     ctx.restore();
   }
+  // Independent vector digits, including both sizes of the numeric label.
+  function power(value,x,y,small=false){
+    if(value==null)return;
+    const glyphs=[
+      "M3 7.5 Q3 1.4 7.5 1.4 Q12 1.4 12 7.5 Q12 13.6 7.5 13.6 Q3 13.6 3 7.5",
+      "M4 2H8V15",
+      "M3 5 C3 0 12 0 12 4.6 C12 8.5 3 7.5 3 13.3 H13.4",
+      "M3 4.8 Q3 1.4 7.5 1.4 Q12 1.4 12 4.4 Q12 7.3 8 7.3 H6 M8 7.3 Q12.2 7.3 12.2 10.4 Q12.2 13.6 7.5 13.6 Q3 13.6 3 10",
+      "M14 10.8H2.7L10 1.5H10.6V15",
+      "M13 1.8H4L3.5 7 Q12.2 5 12.2 10 Q12.2 13.6 7.5 13.6 Q3 13.6 3 10",
+      "M11.6 4 Q11 1.4 7.5 1.4 Q3 1.4 3 7.5 Q3 13.6 7.5 13.6 Q12 13.6 12 10 Q12 6 7.3 6 Q4 6 3 8",
+      "M1.7 1.9H12.4V2.4L5.8 14.9",
+      "M7.5 7.2 Q3 7 3 4.2 Q3 1.4 7.5 1.4 Q12 1.4 12 4.2 Q12 7.2 7.5 7.2 Q3 7.2 3 10.4 Q3 13.6 7.5 13.6 Q12 13.6 12 10.4 Q12 7.2 7.5 7.2",
+      "M3.4 11 Q4 13.6 7.5 13.6 Q12 13.6 12 7.5 Q12 1.4 7.5 1.4 Q3 1.4 3 5 Q3 9 7.7 9 Q11 9 12 7"
+    ];
+    const text=String(value),comma=!small&&text.length>3,step=small?5.5:15.15;
+    ctx.save();ctx.translate(x,y);
+    ctx.scale(step/15,step/15);
+    ctx.translate(-7.5*text.length-(comma?2.7:0),-7.5);
+    ctx.strokeStyle="white";ctx.lineWidth=3.1;ctx.lineJoin="round";
+    for(let j=0;j<text.length;j++){
+      if(comma&&j===text.length-3){
+        ctx.stroke(new Path2D("M3 11L2.6 16"));ctx.translate(5.4,0);
+      }
+      ctx.stroke(new Path2D(glyphs[text[j]]));ctx.translate(15,0);
+    }
+    ctx.restore();
+  }
   if(detail){
     const data=[
       [["status","かしこさ",2],["apt","中距離適性",3],["skill","近距離技（赤）",3],
@@ -115,6 +143,7 @@ function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=fal
     text(names[0],36,238,"#fff",18,"left");rect(210,225,29,29,"#539431",14);
     rect(254,220,236,33,"#e92018");rect(249,268,330,240,"#fff4d1",13);
     icon(124,376,115,faces[0]);rect(20,466,180,43,"#161833",12);
+    power(powers[0],140,496);
     for(let k=0;k<4;k++)rect(23+k*141,535,122,39,k===2?"#ff9f18":"#f7d693",9);
     text("伝授",367,554,"#fff",20,"center","#88441a");
     rect(567,582,8,459,"#746953",4);
@@ -127,6 +156,7 @@ function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=fal
       if(i){
         rect(47,y,496,25,"#563010",12);icon(46,y+7,22,face);
         rect(24,y+26,42,9,"#222222",4);text("MF",61,y-9,"#fff",10,"center","#881466");
+        power(powers[i],45,y+30,true);
         text(String(i),78,y+12,"#fff",16,"left");text("体目",92,y+12,"#fff",16,"left");
         text(name,135,y+12,"#fff",16,"left");
       }

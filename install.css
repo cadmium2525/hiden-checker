@@ -1,0 +1,29 @@
+/* スマホで操作中にページ全体が拡大されないようにする。 */
+html,body,button,select,input,textarea,dialog,main,.secret-editor button,.secret-editor select{
+ touch-action:pan-x pan-y
+}
+@media(pointer:coarse){
+ input:not([type=range]):not([type=checkbox]),textarea,select,.j-field select{font-size:16px!important}
+ .j-field select{padding-right:22px}
+}
+@media(max-width:370px) and (pointer:coarse){
+ .j-field select{padding-left:6px;padding-right:18px;letter-spacing:-.055em}
+}
+.topbar{height:calc(var(--header) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#app:has(>.home){display:flex;flex-direction:column;
+ min-height:calc(100svh - var(--header) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.home{min-height:auto;flex:1}
+footer{flex-direction:column;gap:7px;color:#48617c;background:#fff}
+.app-access{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px}
+.app-access button{background:#eaf4ff;color:#173659;border:1px solid #b9d6ed;border-radius:12px;
+ font-size:14px;font-weight:800;min-height:44px;padding:6px 13px;display:flex;align-items:center;gap:6px}
+.app-access button[hidden],.app-access:empty,#offline-state:empty{display:none}
+.app-access button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.app-access [data-update]{background:#1365ca;color:white}
+#offline-state{display:flex;align-items:center;gap:5px;font-weight:700;font-size:12px}
+#offline-state.ready{color:#087558}
+#offline-state.ready::before{content:"";width:8px;height:8px;border-radius:50%;background:#09a074}
+.install-help img{display:block;margin:11px auto;border-radius:17px}
+.install-help b{color:var(--teal)}
+.install-help p{margin:12px 0}

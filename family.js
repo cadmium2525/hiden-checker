@@ -41,10 +41,11 @@ const Family=(()=>{
       hits.length===1?"親と"+SLOT_LABELS.family[hits[0].index]+"が同じモンスター":"親との一致なし";
     return {pairs,penalty,reason,species,state};
   }
-  function image(i,interactive=true){
+  function image(i,interactive=true,species=""){
     const slot=slots[i];
-    if(!slot.avatar)return "";
-    const picture='<img class="portrait" src="'+slot.avatar+'" alt="">';
+    const src=slot.icon||slot.avatar;
+    if(!src)return MonsterIcons.img(MonsterIcons.forSpecies(species),"portrait");
+    const picture='<img class="portrait" src="'+esc(src)+'" alt="">';
     return interactive?'<button class="portrait-zoom" data-portrait="'+i+'" aria-label="'+
       slotLabel(i)+'のイラストを拡大">'+picture+'</button>':picture;
   }
@@ -62,7 +63,7 @@ const Family=(()=>{
   function panel(res){
     if(!res.family||missingSlots(res).length)return "";
     const {pairs,penalty,species}=res.family;
-    const withArt=slots.some(s=>s.avatar);
+    const withArt=slots.some((s,i)=>s.avatar||s.icon||MonsterIcons.forSpecies(species[i]));
     const rows=slots.map((s,i)=>{
       const pair=pairs[i-1];
       const label=species[i]||"種族を選択";
@@ -73,7 +74,7 @@ const Family=(()=>{
       </select>`;
       return `<div class="relative${pair?.same?" match":""}">
         <span class="member-label">${slotLabel(i)}</span>
-        ${withArt?image(i)||'<span class="portrait blank">?</span>':""}
+        ${withArt?image(i,true,species[i])||'<span class="portrait blank">?</span>':""}
         <b>${esc(s.name||"名前なし")}</b>
         <button type="button" class="species-button${chosen.has(key(i))?" chosen":""}" data-species="${i}"
           aria-label="${slotLabel(i)}の種族を選択　${source} ${esc(species[i]||"")}" aria-haspopup="dialog">
@@ -88,7 +89,7 @@ const Family=(()=>{
       <div class="kin-title"><h2>親との一致</h2>
         <span class="${penalty?"deduct":""}">${penaltyLabel(penalty)}</span></div>
       <div class="family-row">${rows}</div>
-      <p>${withArt?"イラストから種族を判定します。":"個体名は判定に使いません。"}種族はタップして変更できます。祖父母ごとに「同じ」「別」も指定できます。</p>
+      <p>${slots.some(s=>s.portrait)?"イラストから種族を判定します。":"個体名は判定に使いません。"}種族はタップして変更できます。祖父母ごとに「同じ」「別」も指定できます。</p>
       <p>親と同じ種族が1体なら−10点、2体なら−25点。祖父母同士だけの一致は減点しません。</p>
       ${slots.filter(s=>s.portrait).length>=2||Portraits.groups().length?
         '<button class="open-group" data-manage-art>イラストの登録・管理 〉</button>':""}
@@ -119,9 +120,18 @@ const Family=(()=>{
     body.innerHTML=`<div class="species-picker">
       <div class="species-target">${image(i,false)}
         <b>${esc(slots[i].name||slotLabel(i))}</b></div>
+      ${slots[i].icon?'<p class="note">種族と顔アイコンをこの端末に保存します。</p>':""}
       ${option("","自動判定を使う（"+(auto||"未判定")+"）")}
       <div class="species-list">${Species.names.map(name=>option(name,name)).join("")}</div>
     </div>`;
+    const list=body.querySelector(".species-list");
+    MonsterIcons.load().then(()=>{
+      if(!list.isConnected)return;
+      for(const btn of list.children){
+        const thumb=MonsterIcons.forSpecies(btn.dataset.kind);
+        if(thumb)btn.insertAdjacentHTML("afterbegin",MonsterIcons.img(thumb));
+      }
+    });
     body.querySelectorAll("[data-kind]").forEach(button=>button.onclick=()=>{
       const value=button.dataset.kind;
       if(value)chosen.set(key(i),value);

@@ -6,7 +6,7 @@ const Comparison=(()=>{
     return `<div class="versus-side side-${side}">
       <div class="versus-name"><span class="j-letter" data-pos="${side}">${"AB"[side]}</span><strong>${esc(name)}</strong></div>
       <span class="versus-date">${role}　${date}</span>
-      <img class="versus-art" src="assets/${scoreArt(score.total)}.webp" alt="">
+      ${MonsterIcons.img(MonsterIcons.get(item.row,item.index),"versus-art")||`<img class="versus-art" src="assets/${scoreArt(score.total)}.webp" alt="">`}
       <div class="versus-total">${fmt(score.total)}<small> 点</small></div>
       <b class="versus-rank">${rankOf(score.total)}</b>
       ${powerTag(member)}
