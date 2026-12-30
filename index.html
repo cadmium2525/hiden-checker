@@ -140,7 +140,7 @@ a{color:var(--teal)}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
 </style>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="screens.css?v=6">
+<link rel="stylesheet" href="screens.css?v=7">
 <script src="species-data.js?v=2"></script>
 <script src="species.js?v=2"></script>
 <script src="portraits.js?v=2"></script>
@@ -199,13 +199,22 @@ a{color:var(--teal)}
         <tr><td>ノーブル</td><td>26点</td><td>黄色☆＝1、ピンク☆＝2。合計☆0/1/2/3/4/5/6/7/8以上＝0/8/13/17.5/21.5/24/25.4/25.8/26点。最も重い配分です。</td></tr>
         <tr><td>四大系</td><td>24点</td><td>四大大会完全制覇 ★1/2/3＝18/20.5/22.5点、四大大会制覇 ★1/2/3＝15/18/20点。<b>完全制覇と制覇はどちらか一方のみ</b>（同じモンスターは両方持てないため排他に扱い、片方を追加するともう片方は自動で外れます）。個別四大（M-1・ウィナーズ杯・グレイテスト4・ワールドモンスターズ杯）は弱い大会秘伝のため★が少ないほど高評価で、1個★1/2/3＝0.75/0.55/0.35点（発動阻害ペナルティ設定で調整可）。完全制覇・制覇とは別に数えます（四大系合計上限24点）。</td></tr>
         <tr><td>技</td><td>11点</td><td>★1/2/3＝4/7.8/11点。複数は高い順に1・0.25・0.1…の重みで逓減合算し、上限11点。</td></tr>
-        <tr><td>モンスターダービー</td><td>8点</td><td>★1/2/3＝3.2/5.6/8点。</td></tr>
+        <tr><td>シナリオ・陣営</td><td>7点</td><td>
+          <b>1体につき、どちらか1つ。</b>他の白秘伝とは別に、★に応じた点数がそのまま入ります。
+          <div class="star-scale" role="table" aria-label="シナリオと陣営の配点" data-scale="story"></div>
+          「星統べる六天」「傷だらけのプライド」は最上位シナリオです。「トーブルの護り手・ロード」などの陣営秘伝もこの枠で採点します。新しく追加すると前の1つと入れ替わります。
+        </td></tr>
+        <tr><td>モンスターダービー</td><td>6点</td><td>★1で2.4点、★2で4.2点、★3で6点です。</td></tr>
         <tr><td>大会秘伝総数</td><td>6点</td><td>
           <b>1体につき7個で満点。</b>8個目からは1個につき0.2点ずつ下がり、12個以上は5点です。同名の大会秘伝は1個と数え、0個なら0点です。
           <div class="tour-scale" role="list" aria-label="大会秘伝の個数と点数"></div>
           8個目以降も、秘伝ごとの点数と共通秘伝の計算に含めます。
         </td></tr>
-        <tr><td>その他白秘伝</td><td>9.2点</td><td>シナリオ・陣営・EXトレ・四大系/モンダビ以外の大会秘伝。強い順に1・0.75・0.55・0.4・0.28・0.18・0.12・0.08…の重みで逓減合算し、上限9.2点。星統べる六天/傷だらけのプライド級＝4.6/4.9/5.2、全ステ系シナリオ＝3.6/3.8/4.0、陣営＝3.8/4.1/4.4、EXトレ＝2.1/2.3/2.5、中堅大会（ガブリエル／ミカエル記念、六英雄杯、桔梗賞制覇、IMa会長賞制覇、毎育新聞杯制覇、距離チャンピオンズ等）＝2.4/2.1/1.8、弱い大会＝1.5/1.2/0.9（中堅・弱い大会は★が多いほど減点、ペナルティ設定で調整可）。<b>シナリオ秘伝と陣営秘伝は共存できず、合わせて1つまで</b>（星統べる六天・傷だらけのプライド等のシナリオ秘伝と、交錯する運命・それぞれの育成論・トーブルの護り手系等の陣営秘伝はすべて同じ排他グループで、シナリオ／陣営のどちらを追加しても、既存のシナリオ秘伝と陣営秘伝は自動で外れて差し替わります）。同じ秘伝名の重複も1つとして数えます。</td></tr>
+        <tr><td>その他白秘伝</td><td>4.2点</td><td>
+          EXトレと中堅・弱い大会秘伝を、得点が高い順に100%、75%、55%、40%、28%…の割合で加算します。シナリオ・陣営の有無でこの順番は変わりません。
+          <div class="star-scale" role="table" aria-label="その他白秘伝の基礎点" data-scale="white"></div>
+          中堅大会にはガブリエル記念、ミカエル記念、六英雄杯、桔梗賞制覇、IMa会長賞制覇、毎育新聞杯制覇、距離チャンピオンズなどが含まれます。大会の★による減点は「発動阻害ペナルティ」で調整できます。
+        </td></tr>
         <tr><td>適性</td><td>5点</td><td><b>距離適性と地形適性は共存できず、合わせて1つまで</b>（適性は1枠）。距離適性（遠/中/近/零距離）★1/2/3＝2/3.5/5点、地形適性（雪山・火山・砂漠・森林・海岸）★1/2/3＝0.5/0.85/1.2点。距離・地形のどちらを追加しても、既存の適性秘伝は自動で外れて差し替わります。</td></tr>
         <tr><td>ステータス</td><td>4点</td><td>最良★1/2/3＝1.5/2.5/4点、追加分は逓減。</td></tr>
         <tr><td>ボスモン</td><td>3点</td><td>有無のみ（★数不問）。</td></tr>
@@ -263,6 +272,7 @@ add("傷だらけのプライド","scenario","top",["傷だらけのプライド
 ["グジラキング","フェニックス","マグマハート","スナイプ","ムネンド","カムイ","サンドゴーレム","スピナー","シロゾー","プラント","ディノ","ニャー","ハム","ワーム","ゲル","シロモッチー"].forEach(function(n){add(n,"noramon");});
 add("ラブカ","noramon","",["ラプカ"]);
 add("ベルフェゴール","noramon");
+add("セイリュウ","noramon");
 ["ヒノトリ","キジン","イブリース","ムー","イルミネ","ハクタク"].forEach(function(n){add(n,"boss","",[n+"・妖"]);});
 ["獣族","魔族","幻霊","創造","無機","怪物"].forEach(function(n){add(n,"monrui");});
 ["ライフ","ちから","かしこさ","命中","回避","丈夫さ"].forEach(function(n){add(n,"status");});
@@ -277,20 +287,30 @@ add("晧白の先導者","road","",["暗白の先導者","皓白の先導者"]);
 add("ロード秘伝","road");
 add("ソロモンの鍵（卯月）","solomon","",["ソロモンの鍵卯月"]);
 add("ソロモン秘伝","solomon");
-const DICT_MAP={}; DICT.forEach(function(d){DICT_MAP[d.name]=d;});
+// 公式表記と略称のどちらを入力しても、OCRと同じ名前・カテゴリで1個と数える。
+const DICT_MAP=Object.create(null);
+for(const d of DICT){
+  DICT_MAP[d.name]=d;
+  for(const alias of d.aliases)DICT_MAP[alias]=d;
+}
 const CAT_LABEL={noble:"ノーブル",tournament:"大会",scenario:"シナリオ",faction:"陣営",ex:"EXトレ",
   status:"ステータス",aptDist:"距離適性",aptTerrain:"地形適性",skill:"技",boss:"ボスモン",
   noramon:"ノラモン",monrui:"モン類",road:"ロード（対象外）",solomon:"ソロモン（対象外）",other:"その他"};
 const TIER_LABEL={complete:"四大・完全",four:"四大・制覇",derby:"モンダビ",fourInd:"個別四大",mid:"中堅大会",weak:"弱い大会",top:"シナリオ・最上位",allstat:"シナリオ・全ステ"};
 
 /* ============ 採点 ============ */
+const SCENARIO_POINTS={
+  top:[6,6.5,7], allstat:[5,5.5,6], faction:[5.5,6,6.5]
+};
+const DERBY_POINTS=[2.4,4.2,6];
+const OTHER_WHITE_LIMIT=4.2;
+// 100点中、シナリオ・陣営の1枠を他の白秘伝と分けて評価する。
 const ALLOC=[
- ["noble","ノーブル",26],["four","四大系",24],["skill","技",11],["derby","モンスターダービー",8],
- ["tourCount","大会秘伝総数",6],["otherWhite","その他白秘伝",9.2],["apt","適性",5],
+ ["noble","ノーブル",26],["four","四大系",24],["skill","技",11],
+ ["scenFaction","シナリオ・陣営",SCENARIO_POINTS.top[2]],["derby","モンスターダービー",DERBY_POINTS[2]],
+ ["tourCount","大会秘伝総数",6],["otherWhite","その他白秘伝",OTHER_WHITE_LIMIT],["apt","適性",5],
  ["status","ステータス",4],["boss","ボスモン",3],["noramon","ノラモン",2.8],["monrui","モン類",1]
 ];
-// 配点合計100点。適性は距離・地形合わせて1枠（最大5点）で、
-// 旧・地形適性枠の1.2点はシナリオ・陣営（その他白秘伝の上限と基礎点）に移した
 // 大会秘伝総数だけに適用。8個目以降も個別の評価と共通秘伝には含める。
 const TOUR_COUNT_CURVE=[0,1,1.9,2.7,3.4,4,4.6,6,5.8,5.6,5.4,5.2,5]; // 0〜12個以上
 const TOUR_BEST=TOUR_COUNT_CURVE.indexOf(Math.max(...TOUR_COUNT_CURVE));
@@ -300,11 +320,13 @@ const CORE_MISSING_FACTOR=0.45; // 核なし補正：完全制覇・制覇のど
 let penalty=1.0; // 0..2
 
 function starVal(table,star){return table[Math.min(3,Math.max(1,star))-1];}
+function isScenarioOrFaction(s){return s.cat==="scenario"||s.cat==="faction";}
+function scenarioPoints(s){
+  const kind=s.cat==="faction"?"faction":s.tier==="top"?"top":"allstat";
+  return starVal(SCENARIO_POINTS[kind],s.star);
+}
 function otherWhiteBase(s){
   const st=s.star;
-  if(s.cat==="scenario"&&s.tier==="top")return starVal([4.6,4.9,5.2],st);
-  if(s.cat==="scenario")return starVal([3.6,3.8,4.0],st);
-  if(s.cat==="faction")return starVal([3.8,4.1,4.4],st);
   if(s.cat==="ex")return starVal([2.1,2.3,2.5],st);
   if(s.cat==="tournament"&&s.tier==="mid")return Math.max(0,2.4-0.3*(st-1)*penalty); // ★1/2/3=2.4/2.1/1.8（ペナルティ100%時）
   if(s.cat==="tournament"&&s.tier==="weak")return Math.max(0,1.5-0.3*(st-1)*penalty); // ★1/2/3=1.5/1.2/0.9（ペナルティ100%時）
@@ -317,7 +339,7 @@ function aptBase(s){
   return 0;
 }
 function isOtherWhite(s){
-  return s.cat==="scenario"||s.cat==="faction"||s.cat==="ex"||
+  return s.cat==="ex"||
     (s.cat==="tournament"&&(s.tier==="mid"||s.tier==="weak"));
 }
 // 重み付き合算（上限で打ち切り）。items:[{s,base}] 戻り: 合計、detailに加点記録
@@ -354,18 +376,16 @@ function effectiveSecrets(secrets){
   if(list.some(function(s){return s.name==="四大大会完全制覇";})){
     list=list.filter(function(s){return s.name!=="四大大会制覇";});
   }
-  // シナリオ＋陣営の combined group から1つだけ（採点値が高い方を残す）
+  // シナリオと陣営が混在する場合は得点の高い1件を残す。
   (function(){
-    const group=list.filter(function(s){return s.cat==="scenario"||s.cat==="faction";});
+    const group=list.filter(isScenarioOrFaction);
     if(group.length<=1)return;
     let keep=group[0];
     group.forEach(function(s){
-      const b=otherWhiteBase(s),kb=otherWhiteBase(keep);
+      const b=scenarioPoints(s),kb=scenarioPoints(keep);
       if(b>kb||(b===kb&&s.star>keep.star))keep=s;
     });
-    list=list.filter(function(s){
-      return (s.cat!=="scenario"&&s.cat!=="faction")||s===keep;
-    });
+    list=list.filter(s=>!isScenarioOrFaction(s)||s===keep);
   })();
   // 適性は1枠：距離適性と地形適性が両方入っていても、採点値が高い方だけ数える
   (function(){
@@ -421,16 +441,22 @@ function scoreMonster(secrets){
   // 技 11
   cats.skill=weightedSum(byCat("skill").map(function(s){return{s:s,base:starVal([4,7.8,11],s.star)};}),
     [1,0.25,0.1],11,detail);
-  // モンダビ 8
+  // シナリオ・陣営は1件だけ。EXトレや大会秘伝の逓減には含めない。
+  const featured=effective.find(isScenarioOrFaction);
+  if(featured){
+    cats.scenFaction=scenarioPoints(featured);
+    detail[featured.id]=cats.scenFaction;
+  }
+  // モンスターダービー
   (function(){
     const list=tour.filter(function(s){return s.tier==="derby";}).sort(function(a,b){return b.star-a.star;});
-    if(list.length){const v=starVal([3.2,5.6,8],list[0].star);detail[list[0].id]+=v;cats.derby=v;}
+    if(list.length){const v=starVal(DERBY_POINTS,list[0].star);detail[list[0].id]+=v;cats.derby=v;}
   })();
   // 大会秘伝総数 6
   cats.tourCount=TOUR_COUNT_CURVE[Math.min(TOUR_COUNT_CURVE.length-1,tour.length)];
-  // その他白秘伝 9.2（シナリオ・陣営の基礎点に旧・地形適性枠の1.2点を上乗せ済み）
+  // その他白秘伝（EXトレと中堅・弱い大会秘伝）
   cats.otherWhite=weightedSum(effective.filter(isOtherWhite).map(function(s){return{s:s,base:otherWhiteBase(s)};}),
-    [1,0.75,0.55,0.4,0.28,0.18,0.12,0.08],9.2,detail);
+    [1,0.75,0.55,0.4,0.28,0.18,0.12,0.08],OTHER_WHITE_LIMIT,detail);
   // 適性5（距離・地形合わせて1枠、effectiveSecretsで1つに絞り済み）/ ステータス4 / モン類1
   cats.apt=weightedSum(effective.filter(isApt).map(function(s){return{s:s,base:aptBase(s)};}),[1],5,detail);
   cats.status=weightedSum(byCat("status").map(function(s){return{s:s,base:starVal([1.5,2.5,4],s.star)};}),[1,0.25,0.1],4,detail);
@@ -495,7 +521,7 @@ let scoreAnimToken=0;
 function mkSecret(name,star,opt){
   opt=opt||{};
   const d=DICT_MAP[name];
-  return {id:uid++,name:name,cat:opt.cat||(d?d.cat:"other"),tier:opt.tier||(d?d.tier:""),
+  return {id:uid++,name:d?.name||name,cat:opt.cat||(d?d.cat:"other"),tier:opt.tier||(d?d.tier:""),
     star:star||1,yellow:opt.yellow||0,pink:opt.pink||0,needCheck:!!opt.needCheck,
     candidates:opt.candidates||[],cardIndex:opt.cardIndex};
 }
@@ -507,7 +533,9 @@ function slotLabel(i){return SLOT_LABELS[mode][mode==="single"?0:i];}
 function slotDisplayName(i){
   return slotLabel(i)+(slots[i].name?"「"+slots[i].name+"」":"");
 }
-function fmt(n){return (Math.round(n*10)/10).toFixed(1);}
+// 合算時の浮動小数点誤差で 78.95 が 78.9 に切り下がるのを防ぐ。
+function shownScore(n){return Math.round(n*10+1e-9)/10;}
+function fmt(n){return shownScore(n).toFixed(1);}
 function fmtPts(n){return String(Math.round(n*100)/100);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){
   return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -536,12 +564,13 @@ function computeResult(){
   return {idx,scores,total,common,avg,beforePenalty,family};
 }
 function rankOf(total){
-  return total>=90?"Sランク":total>=80?"Aランク":total>=70?"Bランク":
-    total>=60?"Cランク":total>=50?"Dランク":"Eランク";
+  const shown=shownScore(total);
+  return shown>=90?"Sランク":shown>=80?"Aランク":shown>=70?"Bランク":
+    shown>=60?"Cランク":shown>=50?"Dランク":"Eランク";
 }
 function scoreArt(total){
   // 補正後に画面に表示される小数第1位の点数で判定する。
-  const shown=Number(fmt(total));
+  const shown=shownScore(total);
   return shown<=35?"retry":shown>=75?"trophy":"progress";
 }
 
@@ -563,7 +592,7 @@ function monsterMetrics(i){
     fourInd:find(function(s){return s.tier==="fourInd";}).length,
     boss:find(function(s){return s.cat==="boss";}).length>0,
     noramonCount:find(function(s){return s.cat==="noramon";}).length,
-    scenFaction:find(function(s){return s.cat==="scenario"||s.cat==="faction";})[0]||null,
+    scenFaction:eff.find(isScenarioOrFaction)||null,
     aptBest:bestStar(find(function(s){return s.cat==="aptDist";})),
     aptTerrainBest:bestStar(find(function(s){return s.cat==="aptTerrain";})),
     statusBest:bestStar(find(function(s){return s.cat==="status";})),
@@ -611,7 +640,11 @@ function evalSingle(res){
   // 技★3は満点級なので良い点に必ず入る優先度にする（技★2は通常の優先度）
   if(m.skillBest>=3)good.push({p:91,k:"技",t:"技★3"});
   else if(m.skillBest===2)good.push({p:80,k:"技",t:"技★2"});
-  if(m.scenFaction)good.push({p:74,k:"その他白秘伝",t:m.scenFaction.name+"あり"});
+  if(m.scenFaction){
+    const s=m.scenFaction;
+    const title=s.name.startsWith("未認識")?CAT_LABEL[s.cat]:s.name;
+    good.push({p:sc.cats.scenFaction>=6?93:83,k:"シナリオ・陣営",t:`${title}★${s.star}（${fmtPts(sc.cats.scenFaction)}点）`});
+  }
   if(m.fourInd>=4)good.push({p:66,k:"個別四大",t:"個別四大4つ"});
   if(m.noramonCount>=3)good.push({p:65,k:"ノラモン",t:"ノラモン"+m.noramonCount+"個"});
   if(m.boss)good.push({p:64,k:"ボスモン",t:"ボスモンあり"});
@@ -632,7 +665,7 @@ function evalSingle(res){
     bad.push({p:94,k:"大会秘伝",t:`大会秘伝${sc.tourCount}個（${TOUR_BEST}個の満点から−${loss}点）`});
   }
   if(m.obstruct>=1)bad.push({p:76,k:"発動阻害",t:"中堅・弱い大会★3が"+m.obstruct+"個（発動阻害）"});
-  if(!m.scenFaction)bad.push({p:56,k:"その他白秘伝",t:"シナリオ／陣営なし"});
+  if(!m.scenFaction)bad.push({p:89,k:"シナリオ・陣営",t:"シナリオ・陣営なし"});
   // ノラモンは1個あれば及第点なので、悪い点にするのはボスモンも含めて0個のときだけ
   if(!m.boss&&m.noramonCount===0)bad.push({p:48,k:"ボスモン",t:"ボスモン・ノラモンなし"});
   if(m.aptBest===0&&m.aptTerrainBest===0)bad.push({p:54,k:"適性",t:"適性なし"});
@@ -656,6 +689,7 @@ function evalFamily(res){
   const overTour=res.scores.filter(s=>s.tourCount>TOUR_BEST).length;
   const avgNoble=ms.reduce(function(s,m){return s+m.nobleStars;},0)/3;
   const completeHolders=ms.filter(function(m){return m.complete;}).length;
+  const featuredCount=ms.filter(m=>m.scenFaction).length;
   const nobleMissing=ms.filter(function(m){return m.nobleStars===0;}).length;
   const coreMissingCount=ms.filter(function(m){return !m.complete&&!m.four;}).length;
   const derbyHolders=ms.filter(function(m){return m.derby;}).length;
@@ -671,6 +705,7 @@ function evalFamily(res){
   if(avgNoble>=4)good.push({p:90,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)});
   else if(nobleMissing===0)good.push({p:72,k:"ノーブル",t:"全員ノーブルあり"});
   if(completeHolders>=1)good.push({p:88,k:"四大系",t:"完全制覇 "+completeHolders+"体"});
+  if(featuredCount>=2)good.push({p:87,k:"シナリオ・陣営",t:`シナリオ・陣営あり ${featuredCount}体`});
   if(!overTour&&avgTour>=6)good.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個"});
   if(res.scores[weakest].total>=60)good.push({p:78,k:"個体差",t:"最低個体でも"+fmt(res.scores[weakest].total)+"点"});
 
@@ -679,6 +714,7 @@ function evalFamily(res){
     bad.push({p:88,k:"個体差",t:slotDisplayName(weakest)+"が"+fmt(res.scores[weakest].total)+"点と低い"});
   if(nobleMissing>0)bad.push({p:86,k:"ノーブル",t:"ノーブルなし "+nobleMissing+"体"});
   else if(avgNoble<=2)bad.push({p:68,k:"ノーブル",t:"ノーブル平均☆"+fmt(avgNoble)+"と低い"});
+  if(featuredCount===0)bad.push({p:85,k:"シナリオ・陣営",t:"3体ともシナリオ・陣営なし"});
   if(overTour)bad.push({p:84,k:"大会秘伝",t:`大会秘伝が${TOUR_BEST+1}個以上の個体 ${overTour}体（${TOUR_BEST}個で満点）`});
   else if(avgTour<=4.5)bad.push({p:84,k:"大会秘伝",t:"大会秘伝 平均"+fmt(avgTour)+"個と少ない"});
   if(derbyHolders===0)bad.push({p:80,k:"モンダビ",t:"モンダビなし"});
@@ -960,6 +996,24 @@ function slotPanelHTML(i,sc){
     }).join("")+'</div></div>'+
   '</section>';
 }
+// 採点基準のダイアログと、結果画面にある設定の両方で同じ配点を表示する。
+function updateStarScales(){
+  const byStar=(cat,tier)=>[1,2,3].map(star=>otherWhiteBase({cat,tier,star}));
+  const {top,allstat,faction}=SCENARIO_POINTS;
+  const rows={
+    story:[["最上位シナリオ",top],["全ステ系シナリオ",allstat],["陣営",faction]],
+    white:[["EXトレ",byStar("ex")],["中堅大会",byStar("tournament","mid")],["弱い大会",byStar("tournament","weak")]]
+  };
+  const template=document.getElementById("criteria-template").content;
+  for(const root of [template,document]){
+    for(const el of root.querySelectorAll(".star-scale")){
+      el.innerHTML=`<div role="row">${["区分","★1","★2","★3"].map(t=>`<span role="columnheader">${t}</span>`).join("")}</div>`+
+        rows[el.dataset.scale].map(([title,points])=>
+          `<div role="row"><span role="rowheader">${title}</span>${points.map(v=>`<b role="cell">${fmtPts(v)}点</b>`).join("")}</div>`
+        ).join("");
+    }
+  }
+}
 function criteriaHTML(){
   const tpl=document.getElementById("criteria-template");
   return '<details class="panel" id="criteria"'+(criteriaOpen?" open":"")+'>'+
@@ -1085,8 +1139,7 @@ function removeExclusiveConflicts(sl,incoming,keepId){
     if(keepId!==undefined&&s.id===keepId)return true;
     let conflict=false;
     if(counterpart&&s.name===counterpart)conflict=true;
-    if((incoming.cat==="scenario"||incoming.cat==="faction")&&
-       (s.cat==="scenario"||s.cat==="faction")&&s.name!==incoming.name)conflict=true;
+    if(isScenarioOrFaction(incoming)&&isScenarioOrFaction(s)&&s.name!==incoming.name)conflict=true;
     if(isApt(incoming)&&isApt(s)&&s.name!==incoming.name)conflict=true;
     if(conflict)removed.push(s.name);
     return !conflict;
@@ -1095,7 +1148,7 @@ function removeExclusiveConflicts(sl,incoming,keepId){
 }
 function toastReplaced(removed,incoming){
   if(!removed.length)return;
-  const reason=(incoming.cat==="scenario"||incoming.cat==="faction")
+  const reason=isScenarioOrFaction(incoming)
     ?"シナリオ秘伝と陣営秘伝は共存できず、合わせて1つまで"
     :isApt(incoming)?"距離適性と地形適性は共存できず、適性は1つまで"
     :"どちらか一方のみ";
@@ -1239,12 +1292,12 @@ app.addEventListener("change",function(e){
     const i=+t.dataset.rename,sl=slots[i];
     const s=findSecret(i,+t.dataset.id);
     if(!s)return;
-    const name=t.value.trim();
+    const input=t.value.trim();
+    const d=DICT_MAP[input],name=d?.name||input;
     if(!name||name===s.name){renderResult(false);return;}
     if(sl.secrets.some(function(x){return x!==s&&x.name===name;})){
       toast("すでに入っています");renderResult(false);return;
     }
-    const d=DICT_MAP[name];
     s.name=name;
     if(d){
       s.cat=d.cat;s.tier=d.tier;
@@ -1262,6 +1315,7 @@ app.addEventListener("input",function(e){
   if(t.id==="include-images")includeImages=t.checked;
   if(t.id==="penalty"){
     penalty=+t.value/100;
+    updateStarScales();
     const v=document.getElementById("penalty-val");
     if(v)v.textContent=t.value+"%";
     updateDynamic();
@@ -1987,7 +2041,7 @@ if(fourPair.length>1){
 fourPair.sort(function(a,b){return b.score-a.score;});
 fourPair.slice(1).forEach(demote);
 }
-const scenFaction=results.filter(function(r){return r.cat==="scenario"||r.cat==="faction";});
+const scenFaction=results.filter(isScenarioOrFaction);
 if(scenFaction.length>1){
 scenFaction.sort(function(a,b){return b.score-a.score;});
 scenFaction.slice(1).forEach(demote);
@@ -2052,14 +2106,17 @@ async function recognizeBarName(worker,data,w,h,bar,toImage){
 <script>
 "use strict";
 /* ============ 結果画像（PNG） ============ */
-function wrapText(ctx,text,x,y,maxW,lineH){
-  let line="",yy=y;
+function exportLines(ctx,text,maxW){
+  // 「★3（6.5点）」の末尾だけが折り返される程度なら、描画時に幅を少し詰める。
+  if(ctx.measureText(text).width<=maxW*1.18)return [text];
+  const lines=[];
+  let line="";
   for(const ch of text){
-    if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,yy);line=ch;yy+=lineH;}
+    if(ctx.measureText(line+ch).width>maxW&&line){lines.push(line);line=ch;}
     else line+=ch;
   }
-  if(line)ctx.fillText(line,x,yy);
-  return yy+lineH;
+  if(line)lines.push(line);
+  return lines;
 }
 /* 生成した結果画像。共有リンク内のiframeやiPhoneでは
    a[download]が無反応になることがあるため、まずプレビューを表示し、
@@ -2133,14 +2190,6 @@ document.getElementById("export-overlay").addEventListener("click",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&exportState)closeExportPreview();
 });
-function countWrappedLines(ctx,text,maxW){
-  let line="",count=1;
-  for(const ch of text){
-    if(ctx.measureText(line+ch).width>maxW&&line){count++;line=ch;}
-    else line+=ch;
-  }
-  return count;
-}
 async function exportResultImage(){
   const btn=app.querySelector('[data-nav="export"]');
   if(btn.disabled)return;
@@ -2181,18 +2230,20 @@ function buildExportImage(field,mascot){
     info.push(Family.summary(res));
     info.push("大会秘伝総数　"+scores.map((sc,i)=>
       `${slotLabel(i)} ${sc.tourCount}個（${fmtPts(sc.cats.tourCount)}点）`).join("　"));
+    info.push("シナリオ・陣営　"+scores.map((sc,i)=>
+      `${slotLabel(i)} ${fmtPts(sc.cats.scenFaction)}点`).join("　"));
     for(const [tier,names,rate] of [["Ⅲ",common.list3,COMMON.three],["Ⅱ",common.list2,COMMON.two]]){
       info.push("共通秘伝"+tier+"　"+rate+"点 × "+names.length+"個"+(names.length?"　"+names.join("、"):""));
     }
     const adjusted=idx.filter(i=>scores[i].coreMissing);
     if(adjusted.length)info.push("核なし補正 ×0.45　"+adjusted.map(i=>slotLabel(i)).join("、"));
   }
-  const sections=[ev.good,ev.bad];
   const half=(W-84)/2;
   ctx.font=font(24);
-  const heightOf=(lines,w)=>lines.reduce((h,line)=>h+lineH*countWrappedLines(ctx,line,w),0);
-  const evalH=102+Math.max(...sections.map(lines=>heightOf(lines,half-50)));
-  const dataH=heightOf(info,W-116)+(single?Math.ceil(ALLOC.length/2)*44:54)+110;
+  const sections=[ev.good,ev.bad].map(items=>items.flatMap(t=>exportLines(ctx,t,half-50)));
+  const infoLines=info.flatMap(t=>exportLines(ctx,t,W-116));
+  const evalH=102+lineH*Math.max(...sections.map(lines=>lines.length));
+  const dataH=lineH*infoLines.length+(single?Math.ceil(ALLOC.length/2)*44:54)+110;
   const headH=428+evalH+dataH+50;
   const withScreenshots=app.querySelector("#include-images")?.checked;
   const heights=idx.map(i=>{
@@ -2229,17 +2280,14 @@ function buildExportImage(field,mascot){
     const x=30+k*(half+24);
     box(x,428,half,evalH,k?"#fff5e6":"#eefff7",true);
     label(k?"↗ 改善点":"★ 良い点",x+25,450,28,k?orange:green);
-    let y=501;
-    ctx.font=font(24);ctx.fillStyle=ink;
-    for(const line of lines)y=wrapText(ctx,line,x+25,y,half-50,lineH);
+    lines.forEach((line,j)=>label(line,x+25,501+j*lineH,24,ink,"left",half-50));
   });
   let y=428+evalH+24;
   box(30,y,W-60,dataH,"#fff",true);
   label("採点内訳",58,y+20,28);
   y+=68;
-  ctx.font=font(24);
-  for(const line of info)y=wrapText(ctx,line,58,y,W-116,lineH);
-  y+=12;
+  infoLines.forEach((line,j)=>label(line,58,y+j*lineH,24,ink,"left",W-116));
+  y+=infoLines.length*lineH+12;
   if(single){
     const span=(W-150)/2;
     ALLOC.forEach(([key,title,cap],j)=>{
@@ -2284,6 +2332,7 @@ function buildExportImage(field,mascot){
 /* ============ 初期化 ============ */
 (function init(){
   // ガイドと結果画面の採点表を、実際の配点から生成する。
+  updateStarScales();
   const scale=document.getElementById("criteria-template").content.querySelector(".tour-scale");
   scale.innerHTML=TOUR_COUNT_CURVE.slice(1).map((points,i)=>{
     const count=i+1, last=count===TOUR_COUNT_CURVE.length-1;

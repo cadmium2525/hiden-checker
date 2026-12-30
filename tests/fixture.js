@@ -6,6 +6,7 @@ function testShot({scroll=0,scale=1,quality=.86,items, end=1039,trim=0, long=fal
     skill:["#ca505c","#ffcbca","技"],white:["#969694","#f5f5f5","大会"],
     noramon:["#e9b841","#ffefc3","ノラモン"],boss:["#e48110","#ffd03b","ボスモン"],
     faction:["#04a953","#a1fbd3","陣営"],solomon:["#ff7550","#ffc28d","ソロモン"],
+    monrui:["#ad51e6","#eacbff","モン類"],
     road:["#b20c09","#f52324","ロード"],noble:["#1f7fe0","#88e3fa","ノーブル"]
   };
   const common=[

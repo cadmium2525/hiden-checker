@@ -97,11 +97,92 @@ def test_scores(page):
       for(const [art,totals] of Object.entries(cases)){
         for(const total of totals)if(scoreArt(total)!==art)failures.push([total,art,scoreArt(total)]);
       }
+      for(const [i,rank] of [..."DCBAS"].entries()){
+        const cutoff=50+i*10,near=cutoff-0.05-1e-13;
+        if(fmt(near)!==cutoff+".0"||rankOf(near)!==rank+"ランク"||rankOf(near-0.001)===rank+"ランク")
+          failures.push([rank,near,fmt(near),rankOf(near)]);
+      }
       slots.forEach(clearSlot);
       return failures;
     }""")
     assert not errors, errors
-    print("Tournament counts, seven-item peak, extra items, feedback and rounded mascot thresholds OK")
+    print("Tournament counts, seven-item peak, extra items, feedback, rounded rank and mascot thresholds OK")
+
+
+def test_scenario(page):
+    failures = page.evaluate("""()=>{
+      const errors=[];
+      const totals=ALLOC.reduce((sum,[,,cap])=>sum+cap,0);
+      if(Math.abs(totals-100)>1e-9)errors.push(["category caps",totals]);
+      const extra=[mkSecret("六英雄杯・煌",1),mkSecret("桔梗賞制覇",3)];
+      const full=[...extra,mkSecret("育成論",3),mkSecret("ミカエル記念",2)];
+      const options=[
+        ["星統べる六天",[6,6.5,7]],["傷だらけのプライド",[6,6.5,7]],
+        ["白と黒の境界線",[5,5.5,6]],["トーブルの護り手・ロード",[5.5,6,6.5]]
+      ];
+      for(const [name,curve] of options)for(let star=1;star<=3;star++){
+        const s=mkSecret(name,star),points=curve[star-1];
+        for(const other of [[],extra,full]){
+          const sc=scoreMonster([...other,s]),white=scoreMonster(other);
+          if(sc.detail[s.id]!==points||sc.cats.scenFaction!==points||
+             sc.cats.otherWhite!==white.cats.otherWhite||sc.tourCount!==white.tourCount||
+             other.some(o=>sc.detail[o.id]!==white.detail[o.id]))errors.push([name,star,sc]);
+        }
+      }
+      if(scoreMonster(full).cats.otherWhite!==4.2)errors.push("white cap");
+      const best=mkSecret("トーブルの護り手・ロード",3),other=mkSecret("星統べる六天",1);
+      for(const pair of [[best,other],[other,best]]){
+        const sc=scoreMonster(pair);
+        if(sc.cats.scenFaction!==6.5||sc.detail[other.id]!==0||sc.rawTotal!==6.5||
+           sc.total!==6.5*0.45)errors.push(["exclusive",sc]);
+      }
+      const derby=[1,2,3].map(star=>scoreMonster([mkSecret("モンスターダービー",star)]).cats.derby);
+      if(derby.join()!=="2.4,4.2,6")errors.push(["derby",derby]);
+      const aliases=[mkSecret("モンダビ",3),mkSecret("モンスターダービー",2),mkSecret("ハクタク・妖",1)];
+      const fromNames=scoreMonster(aliases);
+      if(fromNames.tourCount!==1||fromNames.cats.derby!==6||fromNames.cats.boss!==3||
+         aliases[2].name!=="ハクタク")errors.push(["aliases",fromNames]);
+      if(commonScore([[best],[best],[best]]).points!==0)errors.push("shared faction");
+      return errors;
+    }""")
+    assert not failures, failures
+    print("Scenario and faction scores, independent caps, exclusivity and derby scores OK")
+
+
+def test_scenario_list(page):
+    # Compare two complete builds from the same scrolled list with an unrelated card above.
+    shot = picture(page, "comparison.jpg", r"""{
+      scale:1.45,quality:.91,items:([p,a,b])=>[
+        {...p,y:182,noBar:true,cards:[["road","紅華の先導者","pyy"]]},
+        {...a,y:310,cards:[
+          ["status","かしこさ",2],["apt","中距離適性",3],["skill","近距離技（赤）",3],
+          ["white","グレイテスト4",2],["white","ワールド\nモンスターズ杯",1],["white","ウィナーズ杯",1],
+          ["white","四大大会\n完全制覇",2],["white","モンスター\nダービー",3],["noramon","フェニックス",1],
+          ["white","育成論",2],["noble","高貴なる幻霊","ppy"]]},
+        {...b,y:627,cards:[
+          ["status","かしこさ",2],["apt","中距離適性",2],["skill","遠距離技（青）",2],
+          ["faction","トーブルの護り手\nロード",3],["white","六英雄杯・煌",1],["white","グレイテスト4",3],
+          ["white","ワールド\nモンスターズ杯",2],["white","ウィナーズ杯",1],["white","四大大会\n完全制覇",3],
+          ["white","桔梗賞\n制覇",3],["noramon","ベルフェゴール",1],["noramon","ラブカ",2],
+          ["noramon","セイリュウ",1],["boss","ハクタク・妖",1],["monrui","魔族",1],
+          ["noble","高貴なる魔族","pyy"],["road","紅華の先導者","ppy"]]}
+      ]}""")
+    for i, count, score in [(0, 11, "79.0"), (1, 17, "80.2")]:
+        page.tap('[data-mode="single"]')
+        page.set_input_files('[data-file="0"]', shot)
+        page.wait_for_selector(".candidate")
+        assert page.locator(".candidate").count() == 2
+        page.tap(f'[data-capture="one"][data-index="{i}"]')
+        page.wait_for_selector("#score-num", timeout=150000)
+        assert page.locator(".sec").count() == count
+        assert page.inner_text("#score-num") == score, page.inner_text(".slot-panel")
+        if i:
+            assert "トーブルの護り手・ロード★3（6.5点）" in page.inner_text(".eval.good")
+            assert page.evaluate("computeResult().scores[0].cats.otherWhite") == 3.75
+        else:
+            assert "シナリオ・陣営なし" in page.inner_text(".eval.bad")
+        page.tap('[data-nav="home"]')
+    print("Comparison list: both candidates and 28 secret cards scored correctly")
 
 
 def test_result_art(page):
@@ -116,9 +197,9 @@ def test_result_art(page):
       };
       mode="single";
       slots[0].secrets=[
-        mkSecret("四大大会完全制覇",3),mkSecret("高貴なる獣族",3,{yellow:1,pink:2}),
+        mkSecret("四大大会完全制覇",1),mkSecret("高貴なる獣族",3,{yellow:1,pink:2}),
         mkSecret("モンスターダービー",3),mkSecret("中距離技（赤）",3),
-        mkSecret("近距離適性",3),mkSecret("六英雄杯・煌",3)
+        mkSecret("近距離適性",3),mkSecret("六英雄杯・煌",3),mkSecret("トーブルの護り手・ロード",3)
       ];
       renderResult(false);
     }""")
@@ -135,9 +216,9 @@ def test_result_art(page):
 
     check("75.0", "trophy")
     page.tap('.sec:nth-child(3) [data-star="2"]')
-    check("72.6", "progress")
+    check("73.2", "progress")
     page.tap('.sec:nth-child(1) .del')
-    check("22.2", "retry")
+    check("24.5", "retry")
     page.evaluate("""()=>{
       CanvasRenderingContext2D.prototype.drawImage=window.originalDrawImage;
       delete window.originalDrawImage;
@@ -325,7 +406,7 @@ def test_ui(page):
     assert set(data["common"]["list2"]) == {"四大大会完全制覇", "グレイテスト4", "モンスターダービー"}, data
     assert data["cards"][2][-1] == ["高貴なる獣族", 3, 2, 1], data
     assert data["common"]["points"] == 12.5, data
-    assert data["total"] == "45.5", data
+    assert data["total"] == "44.7", data
     assert "共通秘伝 12.5 / 25点" in page.inner_text(".eval.bad")
     assert "共通秘伝" not in page.inner_text(".eval.good")
     assert page.get_attribute(".score-line .mascot", "src") == "assets/progress.webp"
@@ -705,10 +786,12 @@ def main():
         page.add_script_tag(path=ROOT / "tests" / "fixture.js")
         test_common(page)
         test_scores(page)
+        test_scenario(page)
         test_result_art(page)
         test_title_matches(page)
         test_name_marks(page)
         if not args.detail:
+            test_scenario_list(page)
             test_layout(page, args.sweep)
             test_ui(page)
             if args.sweep:

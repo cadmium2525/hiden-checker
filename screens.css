@@ -153,6 +153,15 @@ details.panel[open] summary:after{content:"−"}
 .tour-scale span{background:var(--panel2);padding:5px 0;border-radius:6px;white-space:nowrap}
 .tour-scale b{display:block}
 .tour-scale .peak{background:#fff0ae;color:#663b08;box-shadow:inset 0 0 0 2px #e99b18;font-weight:700}
+.star-scale{margin:10px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+ font-size:clamp(11px,3.25vw,13px);line-height:1.5;font-variant-numeric:tabular-nums}
+.star-scale [role=row]{display:grid;grid-template-columns:2.45fr repeat(3,1fr);align-items:center;
+ text-align:center;padding:6px 4px}
+.star-scale [role=row]+[role=row]{border-top:1px solid var(--line)}
+.star-scale [role=row]:first-child{background:var(--panel2);font-weight:700}
+.star-scale [role=row]>:first-child{padding-left:4px;text-align:left}
+.star-scale [role=cell]{white-space:nowrap}
+.star-scale[data-scale=story] [role=row]:not(:first-child) b:last-child{color:var(--teal)}
 @media(max-width:360px){.tour-scale{grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px}}
 #export-title img{width:30px;border:none}
 .export-sheet{width:min(620px,100%)}
