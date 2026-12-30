@@ -136,13 +136,7 @@
 .stars button{font-size:24px;min-width:36px}
 .stars button.on{color:#ffbd11;text-shadow:0 1px #9e6500}
 .stepper button{min-height:39px;font-size:18px}
-.addbox h3{font-size:16px;margin:0 0 10px}
-.addbox .note{margin-bottom:6px;font-weight:bold;font-size:13px}
-.addrow{display:grid;grid-template-columns:minmax(170px,2fr) minmax(130px,1fr) 78px auto;gap:9px}
-.addrow :is(select,input[type=text]){min-width:0;font-size:16px;min-height:44px;width:100%}
-.quick{gap:8px}
-.quick button,.cands button{border-radius:10px;min-height:38px;font-size:13px}
-.quick button:hover{border-color:var(--teal)}
+.cands button{border-radius:10px;min-height:38px;font-size:13px}
 .to-score{display:block;margin:auto}
 .screen details.panel{margin-top:22px;padding:9px 20px 13px;border-radius:18px}
 details.panel summary{color:var(--ink);justify-content:space-between}
@@ -230,12 +224,6 @@ dialog form{z-index:1}
  .slot-head img{width:34px;height:36px}
  .slot-head input[type=text]{width:0;min-width:80px}
  .slot-score{width:100%;font-size:17px}
- .addrow{grid-template-columns:minmax(0,1fr) 64px auto;gap:6px}
- .addrow input[type=text]{grid-column:1/-1}
- .addrow select{padding:5px}
- .addrow .small-btn{padding:5px 11px}
- .quick{gap:6px}
- .quick button{font-size:12px;padding:6px}
  .sec{gap:3px 5px;padding:6px;position:relative}
  .sec input.nm{flex-basis:calc(100% - 38px);margin-right:38px;min-width:0}
  .badge{white-space:normal;padding:3px 5px}

@@ -4,6 +4,15 @@
 
 LINE モンスターファームの秘伝を100点満点で評価する非公式ファンツールです。点数は独自の目安です。
 
+## 画像なしで手入力する
+
+1. 「単体採点」か「親・祖父母採点」を選び、画像選択画面で **「画像なしで手入力する」** を押します。
+2. 「ジャンル」と星の数を選び、下に並ぶ秘伝名をタップすると、その場で追加されます。例えば「ノラモン」には26件あります。スクロールして続けて選べます。✓は追加済みです。
+3. カードをタップすると、その秘伝の星や名前を修正したり、削除したりできます。「詳細」では秘伝ごとの加点を見ながらまとめて編集できます。ノーブルとロードは☆1〜6を直接選べるほか、黄色とピンクの星を個別に調整できます。
+4. 結果の「秘伝一覧」を押すと候補を閉じてカードだけを見返せます。「秘伝を追加」を押すと候補を再び開きます。手入力の結果を画像に保存したときも3列のカードが入ります。
+
+「名前で検索」はジャンルをまたいで検索します。「もんだび」でも「モンスターダービー」が見つかります。未登録の名前はカテゴリを指定して追加できます。親・祖父母採点の入力中は、ジャンル・星・検索語を個体ごとに保持します。
+
 ## スクショの選び方
 
 - **親・祖父母採点**では1〜3枚のスクショをまとめて選べます。単体点の平均を75点分、共通秘伝を25点分で評価し、最後に親と同じモンスターがいる場合の減点を適用します。
@@ -129,6 +138,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ブラウザの制約があるため、ファイルを直接開くと画像認識が動作しない場合があります。
 
 - index.html は辞書、採点、Tesseract による文字認識、結果表示、画像出力を担当します。
+- manual.js はジャンル選択・名前検索・カード編集、secret-cards.js は画面と保存画像のカード描画を担当します。
 - capture.js は画像選択、個体の確認、役割の割り当て、切り出しを担当します。
 - lineage.js は名前帯・カードの検出と画像間の重複照合を行います。
 - detail.js はモンスター詳細の伝授タブ用です。固定された親とスクロールする伝授元を分けて読み取ります。
@@ -136,7 +146,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 - portraits.js はイラストの照合と端末内のグループ登録、family.js は親との一致判定、手動指定、減点計算を担当します。
 - records.js は履歴の保存と復元、journal.js は履歴・比較対象の選択とバックアップ操作、comparison.js は2体の比較表示を担当します。
 - title-match.js は秘伝名の字形を title-data.js の数値と照合します。技は先頭の距離と括弧内の色を1文字ずつ比較します。モン類は2文字を個別に照合し、六英雄杯は末尾の漢字も比較します。card-shapes.js は文字認識が不確かなときに端末内の日本語フォントを使って候補を絞ります。
-- style.css、screens.css、journal.css、assets 直下の SVG と WebP は画面のデザインに使用します。
+- style.css、screens.css、manual.css、journal.css、assets 直下の SVG と WebP は画面のデザインに使用します。
 - assets/ocr は配布元のツールに同梱された [Tesseract.js](https://github.com/naptha/tesseract.js)、[Tesseract.js-core](https://github.com/naptha/tesseract.js-core)、[日本語学習データ](https://github.com/tesseract-ocr/tessdata) です。
 - 辞書の表記は[秘伝効果一覧](https://line-monster-farm-tetteikouryaku.com/ikusei/hiden-kouka.html)、[ロード秘伝](https://line-monster-farm-tetteikouryaku.com/ikusei/road-hiden.html)、[トーブルの護り手たち](https://line-monster-farm-tetteikouryaku.com/ikusei/story-torble.html)を参考にしています。
 
@@ -150,7 +160,11 @@ python3 tests/verify.py --sweep
 python3 tests/verify.py --detail --sweep
 python3 tests/verify_history.py
 python3 tests/verify_history.py --webkit
+python3 tests/verify_manual.py
+python3 tests/verify_manual.py --webkit
 ```
+
+`verify_manual.py` では辞書全件のジャンル分け、連続追加、重複防止、星の色、別名検索、自由入力、カードの編集、親・祖父母の入力と履歴、保存画像を確認します。横幅320〜1280pxで3列の表示も検証します。
 
 `verify_history.py` ではテスト用の独立したブラウザで履歴の自動保存と編集、絞り込み、2体の比較、別ブラウザへの復元、重複や形式が不正なファイルの扱い、削除確認、端末に保存できないときの書き出しを検証します。`--webkit` にはPlaywright用のWebKitが必要です。
 

@@ -63,6 +63,7 @@ def make_history(page):
     assert not page.locator(".j-strip").count()
     quick(page, "四大大会完全制覇")
     quick(page, "高貴なる獣族")
+    page.tap('[data-view="detail"]')
     page.tap('[data-act="p+"]')
     page.tap('[data-star="3"]')
     press(page, "favorite")
@@ -171,6 +172,7 @@ def restore(page, data):
     press(page, "list")
     page.locator(".j-open").filter(has_text="テストＡ").tap()
     assert page.locator('[data-j="favorite"]').get_attribute("aria-pressed") == "true"
+    page.tap('[data-view="detail"]')
     page.tap('[data-act="p+"]')
     saved(page)
     press(page, "list")
@@ -251,6 +253,7 @@ def check_scoring_edits(page):
     quick(page, "四大大会完全制覇")
     assert "× 0.75" in page.inner_text("#score-hero")
     assert "完全制覇★1" in page.inner_text(".eval.bad")
+    page.tap('[data-view="detail"]')
     page.tap('[data-star="2"]')
     assert not page.locator("#score-hero .correction").count()
     quick(page, "高貴なる獣族")
@@ -260,13 +263,16 @@ def check_scoring_edits(page):
     assert page.is_disabled('[data-act="p+"]') and page.is_disabled('[data-act="y+"]')
     assert "ノーブル☆6（26点満点）" in page.inner_text(".eval.good")
     quick(page, "星統べる六天")
+    page.tap('[data-search-switch]')
     page.fill('[data-addname="0"]', "トーブルの護り手・ロード")
-    page.select_option('[data-addstar="0"]', "3")
-    page.tap('[data-act="add"]')
+    page.tap('[data-preset="3"]')
+    quick(page, "トーブルの護り手・ロード")
     saved(page)
     assert page.locator(".sec").count() == 3
     assert "トーブルの護り手・ロード★3（7点満点）" in page.inner_text(".eval.good")
     assert page.inner_text("#score-num") == "54.5"  # 20.5 + 1 + 26 + 7
+    page.tap('[data-search-switch]')
+    page.tap('[data-preset="1"]')
     quick(page, "傷だらけのプライド")
     assert page.locator(".sec").count() == 3
     assert page.inner_text("#score-num") == "53.5"

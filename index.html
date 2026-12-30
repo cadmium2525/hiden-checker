@@ -96,16 +96,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .cands button{border:1px solid var(--line);background:var(--chip);border-radius:999px;
   padding:6px 11px;font-size:12.5px;font-weight:700;min-height:34px}
 .cands button.on{background:var(--teal);border-color:var(--teal);color:#fff}
-.addbox{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.addrow{display:flex;gap:7px;flex-wrap:wrap}
-.addrow input[type=text]{flex:2;min-width:150px;border:1px solid var(--line);border-radius:10px;
-  background:var(--panel2);padding:8px 10px;min-height:40px;font-size:14px}
-.addrow select{flex:1;min-width:118px;border:1px solid var(--line);border-radius:10px;
-  background:var(--panel2);padding:8px;min-height:40px;font-size:14px}
-.addrow .small-btn{min-height:40px}
-.quick{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.quick button{border:1px solid var(--line);background:var(--chip);border-radius:999px;
-  padding:6px 11px;font-size:12.5px;font-weight:700;min-height:34px}
 
 /* ===== 折りたたみ（採点基準・設定） ===== */
 details.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;
@@ -141,8 +131,9 @@ a{color:var(--teal)}
 .export-acts .small-btn{min-height:46px;padding:10px 18px}
 </style>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="screens.css?v=8">
+<link rel="stylesheet" href="screens.css?v=9">
 <link rel="stylesheet" href="journal.css?v=1">
+<link rel="stylesheet" href="manual.css?v=1">
 <script src="species-data.js?v=2"></script>
 <script src="species.js?v=2"></script>
 <script src="portraits.js?v=3"></script>
@@ -167,6 +158,10 @@ a{color:var(--teal)}
   <div class="guideBody"></div>
 </dialog>
 <template id="how">
+  <h3>画像なしで手入力する</h3>
+  <p>採点モードを選び、「画像なしで手入力する」を押します。ジャンルと星の数を選んで、秘伝名をタップしてください。たとえば「ノラモン」を選ぶと、登録済みのノラモンを続けて追加できます。追加済みの秘伝には✓が付きます。</p>
+  <p>「名前で検索」は略称やひらがなでも探せます。辞書にない秘伝は名前とカテゴリを指定して追加できます。</p>
+  <p>星や名前を直すときはカードをタップします。「詳細」ではまとめて編集できます。結果の「秘伝一覧」を押すと、追加候補を閉じてカードを表示します。</p>
   <h3>1　秘伝のスクショを用意</h3>
   <p>「モンスター詳細」の伝授タブ、または「秘伝一覧」で、秘伝名と星が隠れないように撮影してください。</p>
   <h3>2　診断モードと画像を選択</h3>
@@ -803,6 +798,7 @@ function renderHome(){
   window.scrollTo(0,0);
 }
 function clearSlot(sl){
+  Manual.reset(sl);
   sl.det=null;sl.merged=false;sl.avatar=null;sl.portrait=null;
   sl.name="";sl.secrets=[];sl.imgURL=null;sl.imgEl=null;sl.ocrMsg="";sl.ocrErr=false;
 }
@@ -918,7 +914,9 @@ function heroHTML(res,animate){
         <span class="rank">★ ${rankOf(res.total)}</span>
       </div>
     </div>
-    <div class="hero-chips">${stats}</div>
+    <div class="hero-chips">${stats}
+      <button class="jump-book" data-jump="secret-area"><img src="assets/book.svg" alt="" width="19" height="19">秘伝一覧 ↓</button>
+    </div>
     ${indiv}
     ${res.family?.penalty?`<div class="correction family-penalty">${Family.summary(res)}</div>`:""}
     ${correctionNotes(res.scores).map(note=>`<div class="correction">${esc(note)}</div>`).join("")}
@@ -977,7 +975,7 @@ function evidenceHTML(i,s){
       '<span>名前を修正してください</span>'}
   </div>`;
 }
-function secretRowHTML(i,s,pts){
+function secretRowHTML(i,s,pts,hidden=false){
   let ctrl="";
   if(s.cat==="noble"||s.cat==="road"){
     const stars=secretStrength(s);
@@ -1001,7 +999,7 @@ function secretRowHTML(i,s,pts){
       return '<button data-act="cand" data-slot="'+i+'" data-id="'+s.id+'" data-name="'+esc(n)+'"'+
         (n===s.name?' class="on"':"")+'>'+esc(n)+'</button>';
     }).join("")+'</span>':"";
-  return '<div class="sec'+(s.needCheck?" warn-row":"")+'">'+
+  return '<div class="sec'+(s.needCheck?" warn-row":"")+'" data-row="'+s.id+'"'+(hidden?" hidden":"")+'>'+
     '<input class="nm" type="text" maxlength="512" list="dict-list" value="'+esc(s.name)+'" '+
       'data-rename="'+i+'" data-id="'+s.id+'" aria-label="秘伝名（検索して修正）">'+
     '<span class="badge">'+esc(badge)+'</span>'+
@@ -1018,26 +1016,13 @@ function slotScoreHTML(i,sc){
 function slotPanelHTML(i,sc){
   const sl=slots[i];
   const reviewCount=sl.secrets.filter(s=>s.needCheck).length;
-  const rows=sl.secrets.map(function(s){return secretRowHTML(i,s,sc.detail[s.id]||0);}).join("");
   return '<section class="slot-panel" id="slot-'+i+'">'+
     '<div class="slot-head"><span class="slot-tag">'+slotLabel(i)+'</span>'+
       (sl.imgURL?'<button class="slot-preview" data-source="'+i+'" aria-label="画像を拡大"><img src="'+sl.imgURL+'" alt=""></button>':"")+
       '<input type="text" maxlength="512" data-monster-name="'+i+'" aria-label="モンスター名" placeholder="モンスター名（任意）" value="'+esc(sl.name)+'">'+
     '<span class="slot-score" data-slot-score="'+i+'">'+slotScoreHTML(i,sc)+'</span></div>'+
     (sl.ocrMsg && !(sl.ocrErr && sl.secrets.length)?'<p class="ocr-msg'+(sl.ocrErr?" err":"")+'">'+esc(sl.ocrMsg)+(reviewCount?'<b>要確認 ' + reviewCount + '件</b>':"")+'</p>':"")+
-    '<div class="secret-list">'+
-      rows+
-    '</div>'+
-    '<div class="addbox"><h3>秘伝を追加</h3><div class="addrow">'+
-      '<input type="text" maxlength="512" data-addname="'+i+'" list="dict-list" aria-label="追加する秘伝名" placeholder="秘伝名で検索">'+
-      '<select data-addcat="'+i+'" aria-label="辞書にない秘伝のカテゴリ">'+
-        FREE_CATS.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>';}).join("")+'</select>'+
-      '<select data-addstar="'+i+'" aria-label="星数">'+
-        '<option value="1">★1</option><option value="2">★2</option><option value="3">★3</option></select>'+
-      '<button class="small-btn primary" data-act="add" data-slot="'+i+'">追加</button>'+
-    '</div><p class="note">よく使う秘伝</p><div class="quick">'+QUICK.map(function(q){
-      return '<button data-act="quick" data-slot="'+i+'" data-name="'+esc(q)+'">＋'+esc(q)+'</button>';
-    }).join("")+'</div></div>'+
+    Manual.html(i,sc)+
   '</section>';
 }
 // 採点基準のダイアログと、結果画面にある設定の両方で同じ配点を表示する。
@@ -1070,66 +1055,54 @@ function criteriaHTML(){
     (tpl?tpl.innerHTML:"")+
     '</div></details>';
 }
-function renderResult(animate,addedSlot=-1){
+function renderResult(animate,trigger=null){
   screen="result";
   const res=computeResult();
   const hasImage=slots.some(sl=>sl.imgEl);
   const firstMissing=missingSlots(res)[0];
   const checks=res.idx.reduce((sum,i)=>sum+slots[i].secrets.filter(s=>s.needCheck).length,0);
-  const current=document.activeElement;
-  const editing=current?.closest(".slot-panel")||app.querySelector(".slot-panel:hover");
-  const offset=editing?.getBoundingClientRect().top;
-  const drafts=editing?[...app.querySelectorAll(".addrow")].map(row=>
-    [...row.querySelectorAll("input,select")].map(el=>el.value)
-  ):[];
+  const starting=firstMissing!==undefined&&!hasImage;
+  const restore=Manual.remember(trigger);
+  const cards=SecretCards.collect(app);
   const scrollY=window.scrollY;
-  app.innerHTML=`<section class="screen results ${mode==="single"?"solo":"trio"}">
+  app.innerHTML=`<section class="screen results ${mode==="single"?"solo":"trio"}${starting?" manual-start":""}">
     ${pageHeading(firstMissing===undefined?"診断結果":hasImage?"読み取り結果":"手入力","最初から")}
     ${heroHTML(res,animate)}
     ${checks?`<button class="review-link" data-jump="next-check">読み取りの確認が必要な秘伝　${checks}件 ↓</button>`:""}
-    <div class="result-top">
+    ${starting?"":`<div class="result-top">
       <button class="small-btn" data-nav="pick">${hasImage?(Capture.canReview()?"個体を選び直す":"画像を選び直す"):"画像から診断"}</button>
       <button class="small-btn primary" data-nav="export">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>結果画像を保存
       </button>
-    </div>
+    </div>`}
     ${hasImage && firstMissing===undefined?`<label class="include"><input type="checkbox" id="include-images" ${includeImages?"checked":""}>保存画像に読み取り元の画像を含める</label>`:""}
     <div id="record-strip"></div>
     ${Family.panel(res)}
     ${evalHTML(res)}
     ${commonNamesHTML(res)}
-    <div class="ocr-zone game-panel">
+    <div class="ocr-zone game-panel" id="secret-area">
       ${firstMissing===undefined?`<div class="live-score">
         <button data-jump="score-hero"><span>総合点 <b id="live-num">${fmt(res.total)}</b> / 100点</span>${checks?" ↑":"結果を見る ↑"}</button>
         ${checks?`<button data-jump="next-check">要確認 ${checks}件 ↓</button>`:""}
       </div>`:""}
       <h2><img src="assets/book.svg" width="30" height="30" alt="">${hasImage?"秘伝の確認・修正":"秘伝の入力"}</h2>
-      <p class="note">秘伝名や星の数を変更すると、すぐに点数に反映されます。</p>
+      <p class="note">${hasImage?"秘伝名や星を直すと、すぐに点数に反映されます。":"ジャンルと星を選び、秘伝名をタップして追加。"}</p>
       ${mode==="family"?`<div class="slot-links">${res.idx.map(i=>`<button data-jump="slot-${i}">${slotLabel(i)} ${slots[i].secrets.length?"✓":"↓"}</button>`).join("")}</div>`:""}
       ${res.idx.map((i,k)=>slotPanelHTML(i,res.scores[k])).join("")}
-      <button class="small-btn to-score" data-jump="score-hero">↑ ${firstMissing===undefined?"診断結果を見る":"上に戻る"}</button>
+      ${starting?'<button class="small-btn to-score" data-nav="pick">画像から診断</button>':
+        `<button class="small-btn to-score" data-jump="score-hero">↑ ${firstMissing===undefined?"診断結果を見る":"上に戻る"}</button>`}
     </div>
     ${criteriaHTML()}
   </section>`;
+  res.idx.forEach(i=>Manual.paint(i,cards));
   Journal.track(res);
   const det=document.getElementById("criteria");
   det.addEventListener("toggle",()=>{criteriaOpen=det.open;});
   if(animate){
     window.scrollTo(0,0);
     animateScore(res.total);
-  }else if(editing){
-    // 採点結果が挿入されても、操作中の入力欄の位置を保つ。
-    app.querySelectorAll(".addrow").forEach((row,i)=>{
-      if(i===addedSlot)return;
-      row.querySelectorAll("input,select").forEach((el,j)=>{el.value=drafts[i][j];});
-    });
-    const panel=document.getElementById(editing.id);
-    window.scrollBy(0,panel.getBoundingClientRect().top-offset);
-    if(current.matches("button[data-act]")){
-      const next=[...panel.querySelectorAll("button[data-act]")].find(b=>
-        ["act","id","star","name"].every(key=>b.dataset[key]===current.dataset[key]));
-      next?.focus({preventScroll:true});
-    }
+  }else if(restore){
+    restore();
   }else window.scrollTo(0,scrollY);
 }
 function animateScore(total){
@@ -1202,14 +1175,14 @@ function toastReplaced(removed,incoming){
     :"どちらか一方のみ";
   toast(removed.join("、")+"を外して"+incoming.name+"に差し替えました（"+reason+"）");
 }
-function addSecret(i,secret,fromInput=false){
+function addSecret(i,secret,trigger=null){
   const sl=slots[i];
   if(sl.secrets.some(function(s){return s.name===secret.name;})){
     toast("すでに入っています");return false;
   }
   const removed=removeExclusiveConflicts(sl,secret);
   sl.secrets.push(secret);
-  renderResult(false,fromInput?i:-1);
+  renderResult(false,trigger);
   toastReplaced(removed,secret);
   return true;
 }
@@ -1222,6 +1195,14 @@ function captureError(err){
   toast("画像の処理に失敗しました。別の画像を選んでください");
 }
 /* ============ イベント ============ */
+// 秘伝名の確定時に画面を組み直すと、直後に押した「完了」や星のclickが消える。
+// ボタン操作中だけフォーカス移動を遅らせ、名前を反映した上で同じ操作を処理する。
+let committingName=false;
+app.addEventListener("mousedown",function(e){
+  if(e.target.closest("[data-editor] button")&&document.activeElement?.matches("[data-rename]")){
+    e.preventDefault();
+  }
+});
 app.addEventListener("click",function(e){
   if(e.target.closest("[data-manage-art]")){Family.manage();return;}
   const species=e.target.closest("[data-species]");
@@ -1242,10 +1223,19 @@ app.addEventListener("click",function(e){
     showCapture(slots[i].imgURL,slotDisplayName(i));
     return;
   }
+  const editorButton=e.target.closest("[data-editor] button");
+  if(editorButton&&document.activeElement?.matches("[data-rename]")){
+    committingName=true;
+    document.activeElement.blur();
+    committingName=false;
+  }
+  if(editorButton&&Manual.click(editorButton))return;
   const jump=e.target.closest("[data-jump]");
   if(jump){
     let target;
+    if(jump.dataset.jump==="secret-area")Manual.showAll();
     if(jump.dataset.jump==="next-check"){
+      Manual.showWarnings();
       const rows=[...app.querySelectorAll(".warn-row")];
       target=rows.find(row=>row.getBoundingClientRect().top>90)||rows[0];
     }else target=document.getElementById(jump.dataset.jump);
@@ -1284,41 +1274,19 @@ app.addEventListener("click",function(e){
   const btn=e.target.closest("button[data-act]");
   if(!btn)return;
   const i=+btn.dataset.slot,act=btn.dataset.act,sl=slots[i];
-  if(act==="quick"){
-    const name=btn.dataset.name,d=DICT_MAP[name];
-    addSecret(i,mkSecret(name,1,d&&d.cat==="noble"?{yellow:1}:{}));
-    return;
-  }
-  if(act==="add"){
-    const nameInput=document.querySelector('input[data-addname="'+i+'"]');
-    const name=nameInput.value.trim();
-    if(!name){toast("秘伝名を入力してください");return;}
-    const star=+document.querySelector('select[data-addstar="'+i+'"]').value;
-    const d=DICT_MAP[name];
-    let secret;
-    if(d){
-      secret=mkSecret(name,star,(d.cat==="noble"||d.cat==="road")?{yellow:star}:{});
-    }else{
-      const parts=document.querySelector('select[data-addcat="'+i+'"]').value.split("|");
-      secret=mkSecret(name,star,{cat:parts[0],tier:parts[1]||"",
-        yellow:(parts[0]==="noble"||parts[0]==="road")?star:0});
-    }
-    addSecret(i,secret,true);
-    return;
-  }
   const s=findSecret(i,+btn.dataset.id);
   if(!s)return;
   if(act==="cand"){
     const d=DICT_MAP[btn.dataset.name];
     if(!d)return;
     if(sl.secrets.some(function(x){return x!==s&&x.name===d.name;})){
-      toast("すでに入っています");renderResult(false);return;
+      toast("すでに入っています");renderResult(false,btn);return;
     }
     s.name=d.name;s.cat=d.cat;s.tier=d.tier;
     s.needCheck=false;s.candidates=[];
     if((d.cat==="noble"||d.cat==="road")&&s.yellow+s.pink===0)s.yellow=s.star;
     const removed=removeExclusiveConflicts(sl,s,s.id);
-    renderResult(false);
+    renderResult(false,btn);
     toastReplaced(removed,s);
     return;
   }
@@ -1330,7 +1298,7 @@ app.addEventListener("click",function(e){
   else if(act==="p+")s.pink=Math.min(9,s.pink+1);
   else if(act==="p-")s.pink=Math.max(0,s.pink-1);
   // 星だけ直した場合は、秘伝名も確認できるように元画像と候補を残す。
-  renderResult(false);
+  renderResult(false,btn);
 });
 app.addEventListener("change",function(e){
   const t=e.target;
@@ -1338,6 +1306,7 @@ app.addEventListener("change",function(e){
     Capture.add(t.files,+t.dataset.file).catch(captureError);
     return;
   }
+  if(t.dataset.genre!==undefined||t.dataset.addcat!==undefined){Manual.change(t);return;}
   if(t.dataset.role!==undefined){Capture.setRole(+t.dataset.role,+t.value);return;}
   if(t.dataset.same!==undefined){Family.select(+t.dataset.same,t.value);return;}
   if(t.dataset&&t.dataset.rename!==undefined){
@@ -1346,9 +1315,9 @@ app.addEventListener("change",function(e){
     if(!s)return;
     const input=t.value.trim();
     const d=DICT_MAP[input],name=d?.name||input;
-    if(!name||name===s.name){renderResult(false);return;}
+    if(!name||name===s.name){t.value=s.name;return;}
     if(sl.secrets.some(function(x){return x!==s&&x.name===name;})){
-      toast("すでに入っています");renderResult(false);return;
+      toast("すでに入っています");t.value=s.name;return;
     }
     s.name=name;
     if(d){
@@ -1358,12 +1327,18 @@ app.addEventListener("change",function(e){
     /* 辞書にない名前は、カードの色から推定したカテゴリをそのまま使う */
     s.needCheck=false;s.candidates=[];
     const removed=removeExclusiveConflicts(sl,s,s.id);
-    renderResult(false);
+    if(committingName){
+      const result=t.closest(".results");
+      queueMicrotask(()=>{
+        if(result.isConnected)renderResult(false,t.isConnected?t:null);
+      });
+    }else renderResult(false,t);
     toastReplaced(removed,s);
   }
 });
 app.addEventListener("input",function(e){
   const t=e.target;
+  if(t.dataset.addname!==undefined){Manual.search(t);return;}
   if(t.id==="include-images")includeImages=t.checked;
   if(t.id==="penalty"){
     penalty=+t.value/100;
@@ -1379,13 +1354,14 @@ app.addEventListener("input",function(e){
   }
 });
 app.addEventListener("keydown",function(e){
+  if(e.isComposing||e.keyCode===229)return;
   if(e.key==="Enter"&&e.target.dataset&&
      (e.target.dataset.rename!==undefined||e.target.dataset.monsterName!==undefined)){
     e.target.blur();
   }
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.addname!==undefined){
-    const btn=document.querySelector('button[data-act="add"][data-slot="'+e.target.dataset.addname+'"]');
-    if(btn)btn.click();
+    e.preventDefault();
+    Manual.submit(e.target);
   }
 });
 app.addEventListener("dragover",function(e){
@@ -2299,7 +2275,7 @@ function buildExportImage(field,mascot){
   const withScreenshots=app.querySelector("#include-images")?.checked;
   const heights=idx.map(i=>{
     const sl=slots[i];
-    return withScreenshots&&sl.imgEl?Math.round(colW*sl.imgEl.naturalHeight/sl.imgEl.naturalWidth):100+sl.secrets.length*46;
+    return withScreenshots&&sl.imgEl?Math.round(colW*sl.imgEl.naturalHeight/sl.imgEl.naturalWidth):SecretCards.layout(colW,sl.secrets.length).height;
   });
   cv.width=W;cv.height=headH+Math.max(...heights);
   function box(x,y,w,h,fill,stroke=false){
@@ -2355,15 +2331,7 @@ function buildExportImage(field,mascot){
       ctx.drawImage(sl.imgEl,x,headH,colW,heights[i]);
       return;
     }
-    box(x+18,headH,colW-36,heights[i]-18,"#fff",true);
-    label(slotDisplayName(i)+"　"+fmt(scores[i].total)+"点",x+40,headH+18,26,ink,"left",colW-80);
-    sl.secrets.forEach((s,j)=>{
-      const star=(s.cat==="noble"||s.cat==="road")
-        ?"☆"+secretStrength(s)+"（黄"+s.yellow+"・ピンク"+s.pink+"）":"★"+s.star;
-      const top=headH+66+j*46;
-      label(s.name+" "+star,x+40,top,23,ink,"left",colW-185);
-      label("+"+fmtPts(scores[i].detail[s.id]||0),x+colW-40,top,23,green,"right",88);
-    });
+    SecretCards.exportBook(ctx,i,scores[i],x,headH,colW);
   });
   const name="秘伝診断_"+(mode==="single"?"単体":"親祖父母")+"_"+fmt(res.total)+"点.png";
   if(cv.toBlob){
@@ -2381,6 +2349,8 @@ function buildExportImage(field,mascot){
 }
 
 </script>
+<script src="secret-cards.js?v=1"></script>
+<script src="manual.js?v=1"></script>
 <script src="records.js?v=1"></script>
 <script src="comparison.js?v=2"></script>
 <script src="journal.js?v=1"></script>

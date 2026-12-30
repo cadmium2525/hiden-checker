@@ -286,6 +286,7 @@ def test_result_art(page):
         page.tap("#export-close")
 
     check("75.5", "trophy")
+    page.tap('[data-view="detail"]')
     page.tap('.sec:nth-child(3) [data-star="2"]')
     check("73.7", "progress")
     page.tap('.sec:nth-child(1) .del')
