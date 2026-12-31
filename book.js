@@ -29,7 +29,7 @@
     }finally{db.close();}
   }
   async function importKey(input){
-    const value=input.trim();
+    const value=input.replace(/\s/g,"");
     if(!/^HD1-[a-zA-Z0-9_-]{43}$/.test(value))throw Error("鍵の形式を確認してください。");
     const encoded=value.slice(4).replace(/-/g,"+").replace(/_/g,"/")+"=";
     const raw=atob(encoded);
@@ -63,14 +63,12 @@
     d.setAttribute("aria-labelledby","book-title");
     d.innerHTML=`<form method="dialog"><h2 id="book-title" class="gate-title"><img src="assets/book.svg" width="26" height="26" alt="">本を開く</h2><button aria-label="閉じる">×</button></form>
     <div class="gate-body">
-      <p>この本を開くには専用の鍵が必要です。</p>
+      <label for="book-key">専用の鍵を貼り付ける</label>
+      <input id="book-key" type="password" placeholder="HD1- から始まる鍵" autocomplete="off" aria-label="鍵" maxlength="128" autocorrect="off" autocapitalize="off" spellcheck="false">
       <div><label><input type="checkbox">この端末で鍵を覚える</label><p class="gate-note">このブラウザを使う人も開けるようになります。自分専用の端末でのみオンにしてください。</p></div>
       <input type="file" hidden accept=".txt,text/plain">
-      <button type="button" class="small-btn primary" data-unseal>鍵ファイルを選ぶ</button>
-      <details><summary>鍵を貼り付ける</summary>
-        <input type="password" autocomplete="off" aria-label="鍵" maxlength="80" autocorrect="off" autocapitalize="off" spellcheck="false">
-        <button type="button" class="small-btn" data-apply>開く</button>
-      </details>
+      <button type="button" class="small-btn primary" data-apply>開く</button>
+      <button type="button" class="small-btn" data-unseal>鍵ファイルを選ぶ</button>
       <p class="gate-error" role="alert"></p>
     </div>`;
     document.body.appendChild(d);
