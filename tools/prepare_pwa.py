@@ -24,7 +24,7 @@ def build():
     refs = References()
     refs.feed((ROOT / "index.html").read_text(encoding="utf-8"))
     for asset in sorted((ROOT / "assets").rglob("*")):
-        if asset.suffix in {".png", ".webp", ".svg", ".js", ".wasm", ".traineddata"}:
+        if asset.suffix in {".png", ".webp", ".svg", ".js", ".wasm", ".traineddata", ".pack"}:
             key = asset.relative_to(ROOT).as_posix()
             refs.paths.setdefault(key, key)
     version = sha256((ROOT / "sw.js").read_bytes())

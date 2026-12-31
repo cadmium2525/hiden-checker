@@ -143,6 +143,7 @@ a{color:var(--teal)}
 <link rel="stylesheet" href="journal.css?v=3">
 <link rel="stylesheet" href="manual.css?v=3">
 <link rel="stylesheet" href="install.css?v=1">
+<link rel="stylesheet" href="book.css?v=1">
 <script src="species-data.js?v=2"></script>
 <script src="species.js?v=2"></script>
 <script src="portraits.js?v=3"></script>
@@ -158,7 +159,7 @@ a{color:var(--teal)}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><img src="assets/book.svg" width="38" height="38" alt="">秘伝診断</div>
+  <div class="brand"><button id="book" type="button" aria-label="本を開く" aria-haspopup="dialog"><img src="assets/book.svg" width="38" height="38" alt=""></button>秘伝診断</div>
   <nav>
     <button data-guide="how"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1"/></svg>使い方</button>
     <button data-guide="rules"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>採点基準</button>
@@ -2437,6 +2438,7 @@ function buildExportImage(field,mascot){
 <script src="records.js?v=3"></script>
 <script src="comparison.js?v=4"></script>
 <script src="journal.js?v=3"></script>
+<script src="book.js?v=1"></script>
 <script>
 "use strict";
 /* ============ 初期化 ============ */

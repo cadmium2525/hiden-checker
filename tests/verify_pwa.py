@@ -1,9 +1,11 @@
 """PWA, offline OCR, thumbnail storage and optional backups. Only loopback is used."""
 import argparse
+import base64
 from copy import deepcopy
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import secrets
 from shutil import which
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -59,6 +61,7 @@ def check_shell(page, url, webkit):
     assert summary[:3] == [url, "standalone", url]
     assert all(item.startswith(url) for item in summary[3])
     assert url + "assets/ocr/jpn.traineddata" in summary[3]
+    assert url + "assets/folio.pack" in summary[3]
     assert "maximum-scale=1" in summary[4] and "user-scalable=no" in summary[4]
     assert page.evaluate("""()=>{
         const test=(type,props={})=>{
@@ -250,6 +253,24 @@ def check_icons(page, photo):
     print("Manual icon, comparison, backup opt-in, validation, deletion, restore and removal OK")
 
 
+def check_closed_book(page):
+    # Only a generated throwaway credential is used in this public test.
+    assert page.locator("#book").is_enabled()
+    page.tap("#book")
+    gate = page.locator("#book-gate[open]")
+    gate.wait_for()
+    dummy = b"HD1-" + base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=")
+    gate.locator("input[type=file]").set_input_files({
+        "name": "test.txt", "mimeType": "text/plain", "buffer": dummy})
+    page.wait_for_function("document.querySelector('#book-gate .gate-error')?.textContent.includes('この鍵')")
+    assert page.locator("#app .home").count() == 1
+    assert page.locator("#book-gate input[type=file]").input_value() == ""
+    assert page.locator("#book-gate input[type=password]").input_value() == ""
+    gate.locator('button[aria-label="閉じる"]').tap()
+    gate.wait_for(state="detached")
+    print("Book entry point, offline lock and rejection of an unrelated key OK")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--webkit", action="store_true")
@@ -277,6 +298,7 @@ def main():
             reply = page.reload()
             assert reply.ok and reply.from_service_worker
             page.wait_for_selector("#offline-state.ready")
+            check_closed_book(page)
             check_numeric_reading(page)
             photo = check_offline_ocr(page)
             check_icons(page, photo)

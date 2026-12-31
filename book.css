@@ -1,0 +1,21 @@
+#book{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0 -3px;
+ background:none;border:0;border-radius:8px}
+#book:disabled{cursor:default;opacity:1}
+#book:enabled:active img{transform:scale(.95)}
+@media(max-width:700px){#book{margin:0 -7.5px}}
+#book-gate{width:min(410px,93vw);overflow:auto;--frame:#173659}
+#book-gate form{padding:0 12px 0 20px}
+#book-gate .gate-body{padding:18px 20px 25px;display:grid;gap:14px;line-height:1.6}
+#book-gate p{margin:0;font-size:14px}
+#book-gate .gate-note{color:var(--sub);font-size:13px}
+#book-gate .gate-error{color:var(--bad);font-weight:700}
+#book-gate .gate-error:empty{display:none}
+#book-gate .small-btn{width:100%;font-size:16px;min-height:48px;line-height:1.4}
+#book-gate :disabled{opacity:.6}
+#book-gate .gate-title{display:flex;gap:8px;align-items:center}
+#book-gate label{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700;min-height:42px}
+#book-gate input[type=checkbox]{width:20px;height:20px;accent-color:var(--teal)}
+#book-gate summary{cursor:pointer;padding:6px 0;color:var(--navy2);font-size:14px;font-weight:700}
+#book-gate input[type=password]{display:block;width:100%;margin:8px 0;border:2px solid var(--line);
+ padding:10px 12px;font-size:16px;background:var(--panel);border-radius:12px}
+#book-gate [hidden]{display:none}
