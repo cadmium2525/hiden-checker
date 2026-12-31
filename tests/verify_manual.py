@@ -168,6 +168,22 @@ def check_family(page):
     print("Family drafts, common secrets, saved history, reopening and family PNG OK")
 
 
+def check_road(page):
+    page.tap('[data-nav="home"]')
+    manual(page, "single")
+    choose(page, "road", 1, "紅華の先導者")
+    page.tap('[data-view="detail"]')
+    for step, yellow, pink in [("y+",2,0), ("y+",3,0), ("y-",2,0), ("p+",2,1), ("p-",2,0)]:
+        page.tap(f'[data-act="{step}"]')
+        saved(page)
+        secret = page.evaluate("""async()=> {
+          const rows = (await Records.read()).rows;
+          return rows.find(r=>r.members[0].secrets[0].name==="紅華の先導者").members[0].secrets[0];
+        }""")
+        assert (secret["star"],secret["yellow"],secret["pink"])==(yellow+pink,yellow,pink)
+    print("Road star counts saved after yellow and pink edits OK")
+
+
 def run():
     parser = argparse.ArgumentParser()
     parser.add_argument("--webkit", action="store_true")
@@ -189,6 +205,7 @@ def run():
             check_edits(page)
             check_layout(page)
             check_family(page)
+            check_road(page)
             assert not errors, errors
         finally:
             browser.close()

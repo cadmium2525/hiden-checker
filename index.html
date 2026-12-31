@@ -1355,6 +1355,8 @@ app.addEventListener("click",function(e){
   else if(act==="y-")s.yellow=Math.max(0,s.yellow-1);
   else if(act==="p+")s.pink=Math.min(9,s.pink+1);
   else if(act==="p-")s.pink=Math.max(0,s.pink-1);
+  // 星の個数はOCRと同じ。ピンクを2倍にするのは評価用の強さだけ。
+  if(["y+","y-","p+","p-"].includes(act))s.star=Math.min(3,Math.max(1,s.yellow+s.pink));
   // 星だけ直した場合は、秘伝名も確認できるように元画像と候補を残す。
   renderResult(false,btn);
 });
