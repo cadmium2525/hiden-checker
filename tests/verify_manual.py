@@ -23,7 +23,8 @@ def check_catalog(page):
     dictionary = page.evaluate("DICT.map(d=>[d.cat,d.name])")
     cats = set(cat for cat, name in dictionary)
     available = page.locator("[data-genre] option").evaluate_all("els=>els.map(e=>e.value)")
-    assert len(cats) == 14 and len(dictionary) == 183
+    assert len(cats) == 14 and len(dictionary) == 184
+    assert ["noramon", "ハスタ"] in dictionary
     assert available[0] == "quick" and set(available[1:]) == cats
     for cat in available[1:]:
         select_once(page, "[data-genre]", cat)
@@ -33,7 +34,7 @@ def check_catalog(page):
         assert len(names) == len(set(names))
         assert page.locator("[data-preset]").count() == (6 if cat in ("noble", "road") else 3)
     choose(page, "noramon", 2, "カワズモー")
-    assert page.locator(".quick button").count() == 26
+    assert page.locator(".quick button").count() == 27
     assert page.locator('[data-name="カワズモー"]').get_attribute("aria-disabled") == "true"
     page.locator('[data-name="カワズモー"]').evaluate("b=>b.click()")
     assert page.locator(".secret-card").count() == 1
@@ -41,7 +42,7 @@ def check_catalog(page):
     page.eval_on_selector(".quick", "el=>el.scrollTop=el.scrollHeight")
     y = page.locator(".quick").bounding_box()["y"]
     scroll = page.eval_on_selector(".quick", "el=>el.scrollTop")
-    for item in ["ラブカ", "ワーム", "ヤオビクニ"]:
+    for item in ["ラブカ", "ハスタ", "ヤオビクニ"]:
         quick(page, item)
         assert page.input_value("[data-genre]") == "noramon"
         assert page.locator("[data-preset='2']").get_attribute("aria-pressed") == "true"

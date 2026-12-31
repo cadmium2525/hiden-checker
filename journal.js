@@ -199,7 +199,7 @@ const Journal=(()=>{
     return !value||searchKey(member.name).includes(value)||member.secrets.some(s=>matchesSecret(s.name,value));
   }
   // 名前検索・秘伝・総合力の条件は同じ個体で判定する。親・祖父母の履歴は1件として数える。
-  function filterItems(items,value){
+  function filterItems(items,value,query){
     const names=new Map(),filtered=[];
     let count=0;
     for(const item of items){
@@ -207,7 +207,7 @@ const Journal=(()=>{
       if(query.favorites&&!row.favorite||query.mode!=="all"&&row.mode!==query.mode)continue;
       const found=new Set();
       const hits=(member?[member]:row.members).map(m=>{
-        if(!hasText(m,value))return null;
+        if(!hasText(m,value)&&!(query.powerSearch&&String(m.power??"").includes(value.replaceAll(",",""))))return null;
         if(!query.genre)return {member:m};
         const secrets=m.secrets.filter(s=>s.cat===query.genre);
         for(const s of secrets)found.add(s.name);
@@ -227,15 +227,16 @@ const Journal=(()=>{
     }
     return {filtered,names,count};
   }
-  function compare(a,b){
+  function compare(a,b,sort){
     const recent=b.row.createdAt-a.row.createdAt;
-    if(query.sort==="old")return -recent;
-    if(query.sort==="new")return recent;
-    const key=query.sort.replace(/Asc$/,"");
+    if(sort==="priority")return Number(b.row.favorite)-Number(a.row.favorite)||b.row.updatedAt-a.row.updatedAt;
+    if(sort==="old")return -recent;
+    if(sort==="new")return recent;
+    const key=sort.replace(/Asc$/,"");
     // 未入力は昇順・降順とも最後。0は入力済みの値。
     if(key==="power"&&(a.power<0)!==(b.power<0))return a.power<0?1:-1;
     const diff=key==="score"?a.score.total-b.score.total:a[key]-b[key];
-    return (query.sort.endsWith("Asc")?diff:-diff)||recent;
+    return (sort.endsWith("Asc")?diff:-diff)||recent;
   }
   function renderChoices(names,count){
     const toggle=app.querySelector("[data-j=names]"),box=document.getElementById("j-names");
@@ -272,9 +273,9 @@ const Journal=(()=>{
     if(!el)return;
     const pick=page==="pick",value=searchKey(query.search);
     const items=pick?[...members.values()]:rows.map(row=>({row,score:scores.get(row.id)}));
-    const result=filterItems(items,value);
+    const result=filterItems(items,value,query);
     renderChoices(result.names,result.count);
-    const filtered=result.filtered.sort(compare);
+    const filtered=result.filtered.sort((a,b)=>compare(a,b,query.sort));
     const count=filtered.length,shown=filtered.slice(0,query.limit);
     const narrowed=query.genre||value||query.favorites||query.mode!=="all";
     const status=app.querySelector(".j-count");
@@ -563,5 +564,5 @@ const Journal=(()=>{
       query[field.dataset.filter]=field.value;query.limit=20;renderRows();
     }
   });
-  return {menu,reset,begin,track};
+  return {menu,reset,begin,track,filterItems,compare,orders,genreName};
 })();
